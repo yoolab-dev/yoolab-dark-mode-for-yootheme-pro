@@ -33,7 +33,7 @@ final class DarkMode extends CMSPlugin implements SubscriberInterface
     {
         // Our own classes are always autoloadable: the admin options field needs them even when
         // YOOtheme Pro is not booted in this request.
-        require_once dirname(__DIR__, 2) . '/vendor/autoload.php';
+        require_once dirname(__DIR__, 2) . '/autoload.php';
 
         // YOOtheme Pro is not installed: stay inert on the site.
         if (!class_exists(Application::class, false)) {

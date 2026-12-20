@@ -15,7 +15,7 @@
         <folder plugin="darkmode">services</folder>
         <folder>src</folder>
         <folder>modules</folder>
-        <folder>vendor</folder>
+        <filename>autoload.php</filename>
     </files>
     <config>
         <fields name="params" addfieldprefix="DarkMode\Joomla\Field">
