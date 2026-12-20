@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.11.3] - 2026-12-20
+
+Joomla package only; the WordPress plugin does not change. Upgrading keeps every setting and captured
+sheet.
+
+Tested with Joomla 6.2.2 (e2e, upgrade from 0.11.2) and Joomla 5.4.12 on PHP 8.3 (e2e, upgrade from
+0.10.3, clean install, uninstall), YOOtheme Pro 5.0.59.
+
+### Fixed
+
+- Joomla: every PHP file in the package now carries the GPL notice, as the Joomla Extensions Directory
+  requires. The files without one were Composer's generated autoloader (`vendor/`); a small autoloader
+  of the plugin's own replaces it, and upgrading removes the old folder.
+
 ## [0.11.2] - 2026-12-17
 
 Release file names only; no code change.

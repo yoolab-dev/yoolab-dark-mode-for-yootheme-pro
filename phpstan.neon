@@ -11,6 +11,7 @@ parameters:
         - modules/darkmode-joomla/src
         - modules/darkmode-joomla/bootstrap.php
         - build/joomla/src
+        - build/joomla/autoload.php
     stubFiles:
         - stubs/yootheme.stub
         - stubs/wordpress.stub

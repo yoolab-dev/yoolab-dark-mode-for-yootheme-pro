@@ -23,7 +23,8 @@ if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
     exit 2
 fi
 
-# stage <cms> <module-glob...>: copies the plugin files and installs the runtime autoloader.
+# stage <cms> <module-glob...>: copies the plugin files; the WordPress package also gets Composer's
+# runtime autoloader (the Joomla one has its own, build/joomla/autoload.php).
 stage() {
     local cms="$1"
     shift
@@ -36,18 +37,20 @@ stage() {
     for module in "$@"; do
         cp -R "$root/modules/$module" "$dir/modules/"
     done
-    cp "$root/composer.json" "$root/composer.lock" "$root/LICENSE" "$root/NOTICE" "$dir/"
+    cp "$root/LICENSE" "$root/NOTICE" "$dir/"
     # Entry files (may include folders, e.g. Joomla's services/ and src/), with placeholders filled.
     cp -R "$root/build/$cms/." "$dir/"
     while IFS= read -r -d '' file; do
         sed -i -e "s/{{VERSION}}/$version/g" -e "s/{{DATE}}/$(date -u +%Y-%m-%d)/g" "$file"
     done < <(grep -rlZ '{{VERSION}}\|{{DATE}}' "$dir" --include='*.php' --include='*.xml' --include='*.txt' || true)
 
-    # No runtime dependencies: this only writes vendor/autoload.php for the plugin's classes.
-    (cd "$dir" && taskset -c 0-7 composer install --no-dev --no-plugins --no-scripts \
-        --optimize-autoloader --classmap-authoritative --no-interaction --quiet)
-    # WordPress.org reviewers expect the composer.json that built vendor/ to ship with it.
-    [[ "$cms" == wordpress ]] || rm "$dir/composer.json" "$dir/composer.lock"
+    if [[ "$cms" == wordpress ]]; then
+        # No runtime dependencies: this only writes vendor/autoload.php for the plugin's classes.
+        # WordPress.org reviewers expect the composer.json that built vendor/ to ship with it.
+        cp "$root/composer.json" "$root/composer.lock" "$dir/"
+        (cd "$dir" && taskset -c 0-7 composer install --no-dev --no-plugins --no-scripts \
+            --optimize-autoloader --classmap-authoritative --no-interaction --quiet)
+    fi
     [[ "$cms" == joomla ]] && relabel_gpl "$dir"
     [[ "$cms" == wordpress ]] && wordpress_guards "$dir"
 
@@ -58,8 +61,8 @@ stage() {
 # relabel_gpl <dir>: the Joomla package is distributed under GPL-2.0-or-later, because the Joomla
 # Extensions Directory lists GPL extensions only (error codes LC4, PH1, PH3/XM1). The source stays
 # MIT, which allows redistribution under the GPL. GPL text (LICENSE.txt, from build/joomla/) instead
-# of the MIT LICENSE, a GPL notice in every PHP file we wrote (vendor/ is Composer's autoloader, MIT,
-# shipped with its own licence), the manifest <license> tag, and a NOTICE that says so.
+# of the MIT LICENSE, a GPL notice in every PHP file (the JED checks them all, vendor/ included, so
+# this package ships none), the manifest <license> tag, and a NOTICE that says so.
 relabel_gpl() {
     local dir="$1"
     local notice='/**\n * Yoolab Dark Mode for YOOtheme Pro\n *\n * @copyright (C) 2026 Yoolab Dark Mode for YOOtheme Pro contributors\n * @license   GNU General Public License version 2 or later; see LICENSE.txt\n */'
@@ -79,7 +82,7 @@ relabel_gpl() {
         fi
         grep -qE "$guard" "$file" || { echo "build: no _JEXEC guard in $file" >&2; exit 1; }
         grep -q '@license   GNU General Public License' "$file" || { echo "build: no GPL notice in $file" >&2; exit 1; }
-    done < <(find "$dir" -path "$dir/vendor" -prune -o -name '*.php' -print0)
+    done < <(find "$dir" -name '*.php' -print0)
     sed -i 's|<license>MIT</license>|<license>GNU General Public License version 2 or later; see LICENSE.txt</license>|' "$dir/darkmode.xml"
     grep -q '<license>GNU General Public License' "$dir/darkmode.xml" || { echo "build: manifest licence not relabelled" >&2; exit 1; }
     {
@@ -87,9 +90,6 @@ relabel_gpl() {
         echo 'This package is distributed under the GNU General Public License, version 2 or later (see'
         echo 'LICENSE.txt). Its source code is also available under the MIT License at'
         echo 'https://github.com/yoolab-dev/yoolab-dark-mode-for-yootheme-pro.'
-        echo
-        echo 'vendor/composer: the Composer autoloader (https://getcomposer.org), MIT License, see'
-        echo 'vendor/composer/LICENSE.'
         echo
         sed -n '/^Third-party material/,$p' "$root/NOTICE"
     } >"$dir/NOTICE"

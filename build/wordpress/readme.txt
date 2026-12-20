@@ -76,6 +76,9 @@ Delete the older copy only while the new one is active: an inactive plugin does 
 
 == Changelog ==
 
+= 0.11.3 =
+* Changed: Joomla package only (GPL notice in every PHP file, for the Joomla Extensions Directory). No change for WordPress.
+
 = 0.11.2 =
 * Changed: release files are named after the project (yoolab-dark-mode-for-yootheme-pro-…). No code change.
 
