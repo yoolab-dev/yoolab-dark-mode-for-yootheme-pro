@@ -6,7 +6,7 @@ import vm from 'node:vm';
 
 const source = readFileSync(new URL('../../modules/darkmode/assets/head.js', import.meta.url), 'utf8');
 
-function run({ base = 'light', stored = null, osDark = false, storageThrows = false, links = true, diff = false, viewTransitions = false, reducedMotion = false, blocking = true, loaded = false } = {}) {
+function run({ base = 'light', stored = null, osDark = false, storageThrows = false, links = true, diff = false, viewTransitions = false, reducedMotion = false, blocking = true, loaded = false, missing = false, emptySheet = false, failed = false } = {}) {
   const attrs = {};
   const events = [];
   const listeners = [];
@@ -17,9 +17,14 @@ function run({ base = 'light', stored = null, osDark = false, storageThrows = fa
     removeChild: (el) => { el.parentNode = null; head.splice(head.indexOf(el), 1); },
   };
   const link = (scheme, mode = null) => {
+    const matching = (scheme === 'dark') === osDark, isAlt = scheme !== base;
     const el = {
       media: `(prefers-color-scheme: ${scheme})`,
-      sheet: loaded ? {} : null,
+      // A matching sheet blocks the script, so by then it has loaded (unless the file is missing).
+      sheet: missing && isAlt ? (emptySheet ? { cssRules: [] } : null) : (loaded || matching ? { cssRules: [{}] } : null),
+      failed: failed && isAlt ? 1 : undefined, // set by the link's onerror attribute
+      listeners: {},
+      addEventListener(type, fn) { this.listeners[type] = fn; },
       parentNode: parent,
       attributes: { id: `link-${scheme}` },
       getAttribute: (name) => (name === 'data-mode' ? mode : scheme),
@@ -297,6 +302,66 @@ test('no hold when the media already matched, the sheet is loaded, in lightweigh
   const later = run({ osDark: false });
   later.window.darkmode.set('dark');
   assert.equal(later.head.length, 0);
+});
+
+for (const emptySheet of [false, true]) test(`missing alternate sheet, OS dark: the main sheet is shown from the first paint (${emptySheet ? 'empty' : 'no'} link.sheet)`, () => {
+  const r = run({ osDark: true, missing: true, emptySheet });
+  assert.equal(r.els['darkmode-base'].media, 'all');
+  assert.equal(r.els['darkmode-alt'].media, 'not all');
+  assert.equal(r.attrs['data-color-scheme'], 'light');
+  assert.equal(r.root.style.colorScheme, 'light');
+  assert.equal(r.head.length, 1, 'the main sheet was still loading: the paint waits for it');
+  assert.equal(r.window.darkmode.set('dark'), 'light');
+  assert.equal(r.els['darkmode-base'].media, 'all');
+});
+
+test('missing alternate sheet that failed before the script ran, saved dark on a light OS', () => {
+  for (const trace of [{ failed: true }, { emptySheet: true }]) {
+    const r = run({ stored: 'dark', missing: true, ...trace });
+    assert.equal(r.els['darkmode-base'].media, 'all');
+    assert.equal(r.els['darkmode-alt'].media, 'not all');
+    assert.equal(r.attrs['data-color-scheme'], 'light');
+    assert.equal(r.attrs['data-color-scheme-pref'], 'dark');
+  }
+});
+
+test('missing alternate sheet, saved dark on a light OS: back to the main sheet when it fails', () => {
+  for (const blocking of [true, false]) {
+    const r = run({ stored: 'dark', missing: true, blocking });
+    assert.equal(r.els['darkmode-base'].media, 'not all');
+    r.head[0].onerror();
+    assert.equal(r.els['darkmode-base'].media, 'all');
+    assert.equal(r.attrs['data-color-scheme'], 'light');
+    assert.equal(r.head.length, 0);
+    assert.equal(r.events.length, 1);
+    r.els['darkmode-alt'].listeners.error(); // the link itself fails too: nothing left to do
+    assert.equal(r.events.length, 1);
+    assert.equal(r.store.get('darkmode'), 'dark', 'the choice is kept');
+  }
+});
+
+test('missing alternate sheet: a pending cross-fade does not bring it back', () => {
+  const r = run({ viewTransitions: true });
+  r.window.darkmode.set('dark');
+  r.els['darkmode-alt'].listeners.error();
+  r.transitions[0]();
+  assert.equal(r.els['darkmode-base'].media, 'all');
+  assert.equal(r.attrs['data-color-scheme'], 'light');
+  assert.equal(r.window.darkmode.scheme(), 'light');
+});
+
+test('missing diff (lightweight mode): the page reports the main scheme', () => {
+  const r = run({ osDark: true, diff: true, missing: true });
+  assert.equal(r.els['darkmode-base'].media, 'all');
+  assert.equal(r.attrs['data-color-scheme'], 'light');
+});
+
+test('an alternate sheet that loads after all is used again', () => {
+  const r = run({ osDark: true, missing: true });
+  r.els['darkmode-alt'].listeners.load();
+  assert.equal(r.attrs['data-color-scheme'], 'dark');
+  assert.equal(r.els['darkmode-alt'].media, 'all');
+  assert.equal(r.els['darkmode-base'].media, 'not all');
 });
 
 test('another tab: a stored change is shown here without writing storage again', () => {

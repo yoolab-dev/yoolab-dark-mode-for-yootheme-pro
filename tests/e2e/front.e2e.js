@@ -94,6 +94,19 @@ async page => {
     check('no unstyled paint: first paint waits for a slow alternate sheet', t.fcp !== null && t.alt.length > 0 && t.fcp >= Math.min(...t.alt) && t.copies === 0 && t.hidden === '', JSON.stringify(t));
   });
 
+  // A cached page can outlive the alternate sheet (Remove, uninstall): never a page without styles.
+  for (const [os, saved] of [['dark', null], ['light', 'dark']]) {
+    await scenario({ colorScheme: os }, async (p, ctx) => {
+      await ctx.route(/\/darkmode\/theme\.\d+\.alt[^/]*\.css/, route => route.fulfill({ status: 404, contentType: 'text/html', body: 'Not found' }));
+      if (saved) await p.addInitScript(() => window.localStorage.setItem('darkmode', 'dark'));
+      await p.goto(base + '/', { waitUntil: 'load' });
+      await p.waitForFunction(() => document.getElementById('darkmode-base').media === 'all', null, { timeout: 5000 }).catch(() => {});
+      const s = await probe(p);
+      const margin = await p.evaluate(() => getComputedStyle(document.body).margin);
+      check(`missing alternate sheet (OS ${os}, saved ${saved}): main sheet shown`, s.scheme === 'light' && s.base === 'all' && s.bg !== DARK && margin === '0px', JSON.stringify({ s, margin }));
+    });
+  }
+
   await scenario({ colorScheme: 'dark', javaScriptEnabled: false }, async p => {
     await p.goto(base + '/');
     const s = await probe(p);

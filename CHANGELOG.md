@@ -4,6 +4,35 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.11.4] - 2026-12-24
+
+Upgrading keeps every setting and captured sheet.
+
+Tested with WordPress 7.2 on PHP 8.4 (e2e, clean install, multisite activation, Plugin Check 2.2.0) and
+WordPress Playground on PHP 8.3, 8.4 and 8.5 (activation); Joomla 6.2.2 and Joomla 5.4.12 on PHP 8.3
+(e2e, upgrade from 0.11.3); YOOtheme Pro 5.0.60.
+
+### Added
+
+- WordPress: a notice on the Plugins and Themes screens when YOOtheme Pro is not the active theme.
+  Until now the plugin did nothing without saying why.
+
+### Changed
+
+- Minimum YOOtheme Pro is now 5.0.60, the newest release with a security fix (CVE-2026-154967, an
+  unauthenticated remote code execution). Below it, the *Dark Mode Image* fields are not offered and
+  nothing else changes.
+
+### Fixed
+
+- A cached page no longer loses its styles when the alternate sheet is gone (removed in the settings, or
+  the plugin uninstalled): `head.js` falls back to the main sheet. Without JavaScript this is not
+  possible, so clear page caches after removing the alternate sheet.
+- The check that refuses a sheet loading Google Fonts from Google also catches `@import "https://…"` and
+  addresses without a protocol (`//fonts.googleapis.com`, `//fonts.gstatic.com`).
+- Generating the other scheme from a style with an absurd colour value, such as `rgb(9999999999%, 0, 0)`,
+  no longer hangs: values are clamped as browsers do.
+
 ## [0.11.3] - 2026-12-20
 
 Joomla package only; the WordPress plugin does not change. Upgrading keeps every setting and captured

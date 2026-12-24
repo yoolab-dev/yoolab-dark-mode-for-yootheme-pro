@@ -100,7 +100,18 @@ describe('SheetValidator fonts', function () {
         'YOOtheme @import' => ['@import url(https://fonts.googleapis.com/css2?family=Inter);'],
         'quoted @import' => ["@import url('https://fonts.googleapis.com/css?family=Roboto');"],
         'font file' => ["@font-face{src:url(https://fonts.gstatic.com/s/inter/v1/a.woff2) format('woff2')}"],
+        'string @import' => ['@import "https://fonts.googleapis.com/css2?family=Inter";'],
+        'string @import, minified' => ["@import'https://fonts.googleapis.com/css2?family=Inter';"],
+        'protocol-relative @import' => ['@import url(//fonts.googleapis.com/css2?family=Inter);'],
+        'protocol-relative string @import' => ['@import "//fonts.googleapis.com/css2?family=Inter";'],
+        'protocol-relative font file' => ['@font-face{src:url("//fonts.gstatic.com/s/inter/v1/a.woff2")}'],
+        'upper case' => ['@IMPORT URL(HTTPS://FONTS.GOOGLEAPIS.COM/css2?family=Inter);'],
     ]);
+
+    it('accepts a comment that only names Google Fonts', function () {
+        SheetValidator::validateLocalFonts(SHEET . '/* from https://fonts.googleapis.com/css2 */a{color:red}');
+        expect(true)->toBeTrue();
+    });
 
     it('accepts local fonts', function () {
         SheetValidator::validateLocalFonts(SHEET . "@font-face{src:url(../fonts/inter-a.woff2) format('woff2')}");
@@ -395,6 +406,7 @@ describe('HeadTags', function () {
             ->and($tags['style:darkmode-alt'])->toMatchArray([
                 'href' => 'https://x/alt.css', 'id' => 'darkmode-alt',
                 'media' => '(prefers-color-scheme: dark)', 'data-scheme' => 'dark', 'version' => 'aaaaaaaa',
+                'onerror' => 'this.failed=1',
             ])
             ->and($tags['script:darkmode-head'])->toBe('js()')
             // the inline script must come after both links
@@ -438,8 +450,8 @@ describe('HeadTags', function () {
             ->and($js)->not->toContain('Yoolab Dark Mode for YOOtheme Pro')
             ->and($js)->not->toContain('/*')
             ->and($js)->not->toContain("\n ")
-            // Inline on every page: keep it small (about 4.2 KB with the first-paint hold and cross-tab sync, 1.6 KB gzip).
-            ->and(strlen($js))->toBeLessThan(4608);
+            // Inline on every page: keep it small (4.9 KB with the first-paint hold, cross-tab sync and missing-sheet fallback).
+            ->and(strlen($js))->toBeLessThan(5120);
     });
 });
 
@@ -569,6 +581,25 @@ describe('ColorRemap', function () {
 
         expect($ratio(ColorRemap::parse($text[1]), $composited))->toBeGreaterThan(4.5)
             ->and($out)->not->toContain('rgba(0, 0, 0, 0.1)');
+    });
+
+    it('clamps out-of-range colours as CSS does, instead of looping on them', function (string $token, array $rgba) {
+        expect(ColorRemap::parse($token))->toBe($rgba);
+
+        $started = hrtime(true);
+        ColorRemap::remap("html{background:#fff}a{color:{$token}}");
+        expect((hrtime(true) - $started) / 1e9)->toBeLessThan(1.0);
+    })->with([
+        'huge percentage' => ['rgb(9999999999999999999999%,0,0)', [255.0, 0.0, 0.0, 1.0]],
+        'huge and negative numbers' => ['rgb(99999999999999,-5,0)', [255.0, 0.0, 0.0, 1.0]],
+        'alpha' => ['rgba(0,0,0,9)', [0.0, 0.0, 0.0, 1.0]],
+        'hsl lightness' => ['hsl(0,100%,99999999999999%)', [255.0, 255.0, 255.0, 1.0]],
+    ]);
+
+    it('leaves a colour with an infinite hue alone', function () {
+        $token = 'hsl(' . str_repeat('9', 400) . ',50%,50%)';
+        expect(ColorRemap::parse($token))->toBeNull()
+            ->and(ColorRemap::remap("a{color:{$token}}")['css'])->toBe("a{color:{$token}}");
     });
 
     it('leaves selectors, urls, custom properties, fonts and shadows alone, and remaps inline SVG icons', function () {

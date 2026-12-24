@@ -43,6 +43,7 @@ final class HeadTags
                 'media' => $state->alt()->mediaQuery(),
                 'data-scheme' => $state->alt()->value,
                 'version' => $state->version(),
+                'onerror' => 'this.failed=1', // read by head.js, which may run after the error event
             ] + ($diff ? ['data-mode' => 'diff'] : []),
             'script:darkmode-head' => $script,
         ] + ($state->base === Scheme::Light ? ['style:darkmode-logo' => $logoCss] : []);

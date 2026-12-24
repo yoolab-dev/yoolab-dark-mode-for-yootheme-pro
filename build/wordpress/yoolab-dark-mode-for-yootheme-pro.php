@@ -14,6 +14,7 @@
 
 defined('ABSPATH') || exit();
 
+use DarkMode\Wordpress\MissingTheme;
 use DarkMode\Wordpress\OlderCopy;
 use YOOtheme\Application;
 
@@ -33,8 +34,13 @@ if (OlderCopy::active() !== null) {
 
 // Based on the YOOtheme Starter Plugin entry file (MIT, see NOTICE).
 add_action('after_setup_theme', function () {
-    // YOOtheme Pro is not the active theme: stay inert.
+    // YOOtheme Pro is not the active theme: stay inert, and say why in the admin.
     if (!class_exists(Application::class, false)) {
+        if (is_admin()) {
+            require_once __DIR__ . '/modules/darkmode-wordpress/src/MissingTheme.php';
+            add_action('admin_notices', [MissingTheme::class, 'notice']);
+        }
+
         return;
     }
 
