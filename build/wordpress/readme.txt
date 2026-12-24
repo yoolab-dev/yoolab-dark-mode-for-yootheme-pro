@@ -12,7 +12,7 @@ Flash-free light/dark switch for YOOtheme Pro: a second style designed in the cu
 
 == Description ==
 
-**This plugin requires the YOOtheme Pro theme** (a commercial theme by YOOtheme GmbH, sold separately). Without YOOtheme Pro as the active theme it does nothing.
+**This plugin requires the YOOtheme Pro theme** (a commercial theme by YOOtheme GmbH, sold separately). Without YOOtheme Pro as the active theme it does nothing, and a notice on the Plugins screen says so.
 
 Yoolab Dark Mode adds a second color scheme to a YOOtheme Pro site and lets visitors switch between light, dark and "auto" (follow the operating system):
 
@@ -25,7 +25,7 @@ Yoolab Dark Mode adds a second color scheme to a YOOtheme Pro site and lets visi
 * **Lightweight mode:** load only the color changes instead of the full second stylesheet.
 * Works with page caches and static export: the HTML is the same for every visitor.
 
-Requires YOOtheme Pro 5.0.59 or newer (older versions have known security flaws). Also available for Joomla.
+Requires YOOtheme Pro 5.0.60 or newer (older versions have known security flaws). Also available for Joomla.
 
 YOOtheme and YOOtheme Pro are trademarks of YOOtheme GmbH. This plugin is not affiliated with or endorsed by YOOtheme GmbH; it only uses YOOtheme Pro's public extension points and ships no YOOtheme code.
 
@@ -49,7 +49,7 @@ This plugin connects to one external service, from your server, only when an adm
 
 == Installation ==
 
-1. Make sure YOOtheme Pro 5.0.59 or newer is the active theme.
+1. Make sure YOOtheme Pro 5.0.60 or newer is the active theme.
 2. Install and activate the plugin.
 3. Open the YOOtheme customizer, go to *Settings → Dark Mode* and either capture a dark style you designed or click **Generate automatically**.
 4. Add the toggle: the **Color Scheme Toggle** element in the builder (group *Yoolab*), or *Layout → Header → Color Scheme Toggle*.
@@ -75,6 +75,13 @@ Earlier versions installed into `wp-content/plugins/darkmode` (0.9.0 and earlier
 Delete the older copy only while the new one is active: an inactive plugin does not run, so it cannot keep the data that the older copy's uninstaller removes. Deleting the new copy while the older one is still installed removes nothing.
 
 == Changelog ==
+
+= 0.11.4 =
+* Added: a notice on the Plugins and Themes screens when YOOtheme Pro is not the active theme.
+* Changed: requires YOOtheme Pro 5.0.60 or newer (the newest release with a security fix); dark images stay off below it.
+* Fixed: a cached page keeps the main style when the other style's file was removed.
+* Fixed: the check for styles that load Google Fonts from Google covers every way to write the address.
+* Fixed: generating from a style with an absurd colour value no longer hangs.
 
 = 0.11.3 =
 * Changed: Joomla package only (GPL notice in every PHP file, for the Joomla Extensions Directory). No change for WordPress.

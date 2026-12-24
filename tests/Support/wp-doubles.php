@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-// Hand-written runtime doubles of the few WordPress functions OlderCopy and uninstall.php call.
+// Hand-written runtime doubles of the few WordPress functions OlderCopy, MissingTheme and uninstall.php call.
 // State lives in $GLOBALS['wp'] so each test can reset it with wpReset(). Not WordPress code.
 
 /** @param array<string, mixed> $state */
@@ -115,5 +115,22 @@ if (!function_exists('add_action')) {
         $GLOBALS['wp']['blog'] = null;
 
         return true;
+    }
+
+    function get_current_screen(): ?object
+    {
+        $id = $GLOBALS['wp']['screen'] ?? null;
+
+        return $id === null ? null : (object) ['id' => $id];
+    }
+
+    function current_user_can(string $capability): bool
+    {
+        return in_array($capability, $GLOBALS['wp']['caps'] ?? [], true);
+    }
+
+    function esc_html__(string $text, string $domain = 'default'): string
+    {
+        return htmlspecialchars($text, ENT_QUOTES);
     }
 }

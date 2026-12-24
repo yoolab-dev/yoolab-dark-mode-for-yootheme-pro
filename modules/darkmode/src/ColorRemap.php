@@ -223,7 +223,7 @@ final class ColorRemap
             if (count($p) < 3 || !self::numbers($p)) {
                 return null; // var(), calc(): left alone
             }
-            $v = fn(string $s): float => str_ends_with($s, '%') ? (float) $s * 255 / 100 : (float) $s;
+            $v = fn(string $s): float => self::clamp(str_ends_with($s, '%') ? (float) $s * 255 / 100 : (float) $s, 255.0);
 
             return [$v($p[0]), $v($p[1]), $v($p[2]), self::alpha($p[3] ?? null)];
         }
@@ -233,7 +233,10 @@ final class ColorRemap
             if (count($p) < 3 || !self::numbers($p)) {
                 return null; // var(), calc(): left alone
             }
-            [$h, $s, $l] = [(float) $p[0], (float) $p[1] / 100, (float) $p[2] / 100];
+            [$h, $s, $l] = [(float) $p[0], self::clamp((float) $p[1] / 100, 1.0), self::clamp((float) $p[2] / 100, 1.0)];
+            if (!is_finite($h)) {
+                return null;
+            }
             $k = fn(float $n): float => fmod($n + $h / 30, 12);
             $f = fn(float $n): float => $l - $s * min($l, 1 - $l) * max(-1, min($k($n) - 3, 9 - $k($n), 1));
 
@@ -261,7 +264,16 @@ final class ColorRemap
             return 1.0;
         }
 
-        return str_ends_with($s, '%') ? (float) $s / 100 : (float) $s;
+        return self::clamp(str_ends_with($s, '%') ? (float) $s / 100 : (float) $s, 1.0);
+    }
+
+    /**
+     * CSS clamps out-of-range components the same way. Without it a colour such as
+     * rgb(9999999999%, 0, 0) gets a chroma that fromOklch() would reduce practically forever.
+     */
+    private static function clamp(float $x, float $max): float
+    {
+        return min($max, max(0.0, $x));
     }
 
     /** @param Color $rgba */

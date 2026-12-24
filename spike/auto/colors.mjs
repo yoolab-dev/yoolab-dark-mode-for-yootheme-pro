@@ -1,6 +1,9 @@
 // CSS colour parsing and sRGB <-> OKLCH conversion (Björn Ottosson's OKLab), no dependencies.
 
 const isNumber = (s) => /^-?(\d+\.?\d*|\.\d+)(%|deg)?$/.test(s);
+// CSS clamps out-of-range components; an unclamped one makes fromOklch() loop practically forever.
+const clamp = (x, max) => Math.min(max, Math.max(0, x));
+const alpha = (s) => (s === undefined ? 1 : clamp(s.endsWith('%') ? parseFloat(s) / 100 : parseFloat(s), 1));
 const NAMED = { white: [255, 255, 255, 1], black: [0, 0, 0, 1], transparent: null };
 
 /** Parses #hex, rgb()/rgba(), hsl()/hsla() and white/black. Returns [r, g, b, a] (0-255, alpha 0-1) or null. */
@@ -19,15 +22,16 @@ export function parse(token) {
   if (m) {
     const p = m[1].split(/[\s,/]+/).filter(Boolean);
     if (p.length < 3 || !p.every(isNumber)) return null; // var(), calc(): left alone
-    const v = (s) => (s.endsWith('%') ? (parseFloat(s) * 255) / 100 : parseFloat(s));
-    return [v(p[0]), v(p[1]), v(p[2]), p[3] === undefined ? 1 : p[3].endsWith('%') ? parseFloat(p[3]) / 100 : parseFloat(p[3])];
+    const v = (s) => clamp(s.endsWith('%') ? (parseFloat(s) * 255) / 100 : parseFloat(s), 255);
+    return [v(p[0]), v(p[1]), v(p[2]), alpha(p[3])];
   }
   m = t.match(/^hsla?\(([^)]+)\)$/);
   if (m) {
     const p = m[1].split(/[\s,/]+/).filter(Boolean);
     if (p.length < 3 || !p.every(isNumber)) return null;
-    const h = parseFloat(p[0]), s = parseFloat(p[1]) / 100, l = parseFloat(p[2]) / 100;
-    const a = p[3] === undefined ? 1 : p[3].endsWith('%') ? parseFloat(p[3]) / 100 : parseFloat(p[3]);
+    const h = parseFloat(p[0]), s = clamp(parseFloat(p[1]) / 100, 1), l = clamp(parseFloat(p[2]) / 100, 1);
+    if (!Number.isFinite(h)) return null;
+    const a = alpha(p[3]);
     const k = (n) => (n + h / 30) % 12;
     const f = (n) => l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
     return [f(0) * 255, f(8) * 255, f(4) * 255, a];

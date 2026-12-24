@@ -54,13 +54,14 @@ final class SheetValidator
     /**
      * A sheet about to be stored and served as the alternate scheme. YOOtheme keeps a remote
      * @import of Google Fonts when it cannot download them on save; served by this plugin, such a
-     * sheet would make every visitor's browser contact Google. It is refused instead.
+     * sheet would make every visitor's browser contact Google. It is refused instead, in every form
+     * a browser accepts: @import with url() or a plain string, with or without the protocol.
      *
      * @throws InvalidSheet
      */
     public static function validateLocalFonts(string $css): void
     {
-        if (preg_match('~@import\s+url\(\s*[\'"]?https?://fonts\.googleapis\.com|url\(\s*[\'"]?https?://fonts\.gstatic\.com~i', $css) === 1) {
+        if (preg_match('~(?:@import\s*[\'"]|url\(\s*[\'"]?)\s*(?:https?:)?//fonts\.(?:googleapis|gstatic)\.com~i', $css) === 1) {
             throw new InvalidSheet('This style still loads its Google Fonts from Google, because YOOtheme Pro could not download them to your server. Save the style again in the customizer, then capture or generate again.');
         }
     }

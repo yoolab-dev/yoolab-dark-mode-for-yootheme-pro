@@ -12,6 +12,8 @@
  * it was parsed. When the saved choice turns on a sheet whose media did not match, that sheet is
  * still loading without holding the first paint, so hold() adds a render-blocking copy until it
  * has loaded (blocking="render"; where that is unsupported, <html> stays hidden, at most 3 s).
+ * Missing alternate sheet: a cached page can outlive the file (removed in the settings, or the plugin
+ * uninstalled). The main sheet is then shown whatever the choice, never a page without styles.
  * Other tabs: a choice saved in one tab is shown in the others through the `storage` event. */
 (function () {
   var d = document, root = d.documentElement, KEY = 'darkmode';
@@ -21,6 +23,7 @@
   var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   var still = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   var shown; /* scheme being shown, updated at once even while a transition is pending */
+  var broken = false; /* the alternate sheet failed to load: only the main scheme can be shown */
   var last; /* the newest set() callback: an older one still pending does nothing */
 
   function pref() {
@@ -33,6 +36,7 @@
   }
 
   function resolve(p) {
+    if (broken) return base.getAttribute('data-scheme');
     return p === 'auto' ? (mq && mq.matches ? 'dark' : 'light') : p;
   }
 
@@ -50,7 +54,11 @@
       root.style.visibility = 'hidden';
       timer = setTimeout(release, 3000);
     }
-    copy.onload = copy.onerror = release;
+    copy.onload = release;
+    copy.onerror = function () {
+      if (link === alt) lost(true); /* before the page is revealed */
+      release();
+    };
     link.parentNode.insertBefore(copy, link.nextSibling);
   }
 
@@ -129,6 +137,24 @@
     return scheme;
   }
 
+  function empty(sheet) {
+    try {
+      return !sheet || !sheet.cssRules.length;
+    } catch (e) {
+      return false; /* served from another host: its rules cannot be read */
+    }
+  }
+
+  /* The alternate sheet failed (or loaded after all): show what is possible now, without a fade. */
+  function lost(failed) {
+    if (broken === failed) return;
+    broken = failed;
+    last = null; /* drop a pending switch, resolved before this was known */
+    var p = pref();
+    shown = apply(p);
+    d.dispatchEvent(new CustomEvent('darkmode:change', { detail: { pref: p, scheme: shown } }));
+  }
+
   var api = (window.darkmode = {
     get: pref,
     scheme: function () { return shown; },
@@ -141,6 +167,15 @@
       return show(p);
     }
   });
+
+  /* The sheet may have failed before this script runs: the link's own onerror (HeadTags) leaves
+   * link.failed. Where a Content-Security-Policy blocks that attribute, the traces are a sheet without
+   * rules (Chrome), or none although its media matched (such a sheet blocks this script until done). */
+  broken = !!alt.failed || ((!!alt.sheet || (!!alt.media && !!window.matchMedia && window.matchMedia(alt.media).matches)) && empty(alt.sheet));
+  if (alt.addEventListener) {
+    alt.addEventListener('error', function () { lost(true); });
+    alt.addEventListener('load', function () { lost(false); });
+  }
 
   shown = apply(pref(), true);
 
