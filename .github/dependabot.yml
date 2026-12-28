@@ -19,3 +19,20 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+  # Images of the local test labs (pinned by digest), all in one PR.
+  - package-ecosystem: docker-compose
+    directories:
+      - /tests/e2e
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      lab-images:
+        patterns:
+          - '*'
+    ignore:
+      # One lab stays on Joomla 5.4 on purpose.
+      - dependency-name: joomla
+        update-types:
+          - version-update:semver-major
