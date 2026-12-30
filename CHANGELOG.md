@@ -24,7 +24,6 @@ stays on 0.11.4, which keeps working but gets no more updates, security fixes in
 - **The toggle's labels follow the language of the page:** Dutch, French, German, Italian, Portuguese and Spanish, besides
   English. The header toggle was always announced in English and could not be changed. Toggle elements you already have
   keep the words stored in them until you clear the label fields.
-
 - **Dates of a captured scheme** are shown in your site's own format, language and time zone.
 - **Joomla:** in the plugin's options, the table of template styles scrolls on small screens and its buttons no longer touch.
 - **Customizer:** its messages name the settings page of your CMS.
