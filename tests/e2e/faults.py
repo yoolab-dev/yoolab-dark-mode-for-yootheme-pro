@@ -129,13 +129,15 @@ try:
         # Updates.php is WordPress's update notice alone; the shims are for the update from 0.11.4.
         files = [f for f in shell(f"cd {PLUGIN} && find modules -name '*.php' | sort").split() if not f.endswith("/Updates.php")]
         files += [ENTRY] if JOOMLA else []
+        # Without its entry class alone the plugin is off, but Joomla still finds the whole list for its options form.
+        off = {file: {"screen": file == ENTRY} for file in [*files, "modules"]}
         for file in [*files, "modules"]:
             hide(file)
-            look(f"without {file}", locked=True)
+            look(f"without {file}", locked=True, **off[file])
             repair()
         for file in files:
             cut_short(file)
-            look(f"with half of {file}", locked=True)
+            look(f"with half of {file}", locked=True, **off[file])
             repair()
     look("repaired", logged=False)
 finally:
