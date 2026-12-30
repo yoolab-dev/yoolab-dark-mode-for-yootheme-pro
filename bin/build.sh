@@ -66,7 +66,7 @@ stage() {
 # this package ships none), the manifest <license> tag, and a NOTICE that says so.
 relabel_gpl() {
     local dir="$1"
-    local notice='/**\n * Yoolab Dark Mode for YOOtheme Pro\n *\n * @copyright (C) 2026 Yoolab Dark Mode for YOOtheme Pro contributors\n * @license   GNU General Public License version 2 or later; see LICENSE.txt\n */'
+    local notice='/**\n * Yoolab Dark Mode for YOOtheme Pro\n *\n * @copyright (C) 2026 Yoolab\n * @license   GNU General Public License version 2 or later; see LICENSE.txt\n */'
     local guard='^\\?defined\(.?_JEXEC.?\) or (die|exit);'
     rm "$dir/LICENSE"
     while IFS= read -r -d '' file; do

@@ -1,10 +1,11 @@
 <?php
 /**
  * Plugin Name: Yoolab Dark Mode for YOOtheme Pro
+ * Plugin URI: https://github.com/yoolab-dev/yoolab-dark-mode-for-yootheme-pro
  * Description: Flash-free light/dark scheme switching for YOOtheme Pro, using a second style designed in the YOOtheme customizer.
  * Version: {{VERSION}}
- * Author: Lucas C.S.
- * Author URI: https://github.com/lucascouts
+ * Author: Yoolab
+ * Author URI: https://yoolab.dev
  * License: MIT
  * License URI: https://opensource.org/license/mit
  * Text Domain: yoolab-dark-mode-for-yootheme-pro

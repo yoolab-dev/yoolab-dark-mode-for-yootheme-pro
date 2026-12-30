@@ -18,6 +18,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **Author:** Yoolab (https://yoolab.dev, hello@yoolab.dev) in the plugin headers and the licence. Nothing changes on your site.
 - Joomla's list of updates marks releases that fix a security flaw.
 
 ## [0.11.4] - 2026-12-24
