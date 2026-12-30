@@ -21,6 +21,12 @@ class View
 {
     /** @param callable(string, array<string, mixed>, callable): mixed $loader */
     public function addLoader(callable $loader, ?string $filter = null): static {}
+
+    /**
+     * @param array<string, mixed> $attrs
+     * @param string|false $contents
+     */
+    public function el(string $name, array $attrs = [], $contents = false): View\HtmlElement {}
 }
 
 abstract class Event
@@ -37,6 +43,15 @@ class Path
 }
 
 namespace YOOtheme\View;
+
+class HtmlElement
+{
+    /**
+     * @param array<string, mixed> $props
+     * @param array<string, mixed> $attrs
+     */
+    public function __invoke(array $props = [], array $attrs = [], string $contents = ''): string {}
+}
 
 class MetadataObject
 {

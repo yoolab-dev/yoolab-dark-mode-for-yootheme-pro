@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace YOOtheme;
 
 use DarkMode\Assets;
+use DarkMode\Guard;
 use DarkMode\Platform;
 use DarkMode\Runtime;
+use DarkMode\Typed;
 
 // Loaded by YOOtheme inside WordPress or Joomla only.
 if (!defined('ABSPATH')) {
@@ -25,10 +27,6 @@ return [
         'variant' => 'icon',
         'show_labels' => true,
         'show_auto' => true,
-        'label_group' => 'Color scheme',
-        'label_light' => 'Light',
-        'label_dark' => 'Dark',
-        'label_auto' => 'Auto',
         // Same default spacing as YOOtheme's native elements.
         'margin_top' => 'default',
         'margin_bottom' => 'default',
@@ -40,10 +38,11 @@ return [
     ],
     'transforms' => [
         // Builder nodes are decoded JSON, i.e. stdClass.
-        'render' => function (\stdClass $node, array $params): ?bool {
+        // After a fault the toggle is left out, like without an alternate scheme.
+        'render' => static fn(\stdClass $node): ?bool => Guard::run('toggle', static function () use ($node): ?bool {
             $config = app(Config::class);
             $isCustomizer = (bool) $config->get('app.isCustomizer');
-            $active = Runtime::activeState(app(Platform::class), (int) $config->get('theme.id')) !== null;
+            $active = Runtime::activeState(app(Platform::class), Typed::int($config->get('theme.id'))) !== null;
 
             // No alternate scheme captured: nothing to switch, so the site shows no toggle. The
             // customizer still shows it, with a note, so it can be placed and styled.
@@ -51,11 +50,11 @@ return [
                 return false;
             }
 
-            $node->props['darkmode_inactive'] = !$active;
+            $node->props = ['darkmode_inactive' => !$active] + Typed::map($node->props ?? []);
             Assets::register(app(Metadata::class), Path::get('../../assets', __DIR__));
 
             return null;
-        },
+        }, false),
     ],
     'fields' => [
         'variant' => [
@@ -82,12 +81,14 @@ return [
         ],
         'label_group' => [
             'label' => 'Accessible name',
-            'description' => 'Announced by screen readers, for example "Color scheme".',
+            'description' => 'Announced by screen readers. Leave this and the labels empty to show them in the language of the page.',
+            'attrs' => ['placeholder' => 'Color scheme'],
         ],
-        'label_light' => ['label' => 'Light label'],
-        'label_dark' => ['label' => 'Dark label'],
+        'label_light' => ['label' => 'Light label', 'attrs' => ['placeholder' => 'Light']],
+        'label_dark' => ['label' => 'Dark label', 'attrs' => ['placeholder' => 'Dark']],
         'label_auto' => [
             'label' => 'Auto label',
+            'attrs' => ['placeholder' => 'Auto'],
             'description' => '"Auto" follows the visitor\'s operating system setting.',
             'enable' => 'show_auto',
         ],
@@ -164,3 +165,5 @@ return [
         ],
     ],
 ];
+
+// end

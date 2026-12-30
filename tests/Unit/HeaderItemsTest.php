@@ -18,7 +18,7 @@ use YOOtheme\Metadata;
 use YOOtheme\Theme\Widgets\WidgetsListener;
 
 /** A platform with a captured scheme for theme 1 (active), or none. */
-function headerPlatform(string $dir, bool $captured): FakePlatform
+function headerPlatform(string $dir, bool $captured, string $locale = 'en_GB'): FakePlatform
 {
     $store = new SheetStore($dir . '/css', $dir . '/store', 'https://example.test/store/', '/css');
     if (!$captured) {
@@ -26,7 +26,7 @@ function headerPlatform(string $dir, bool $captured): FakePlatform
     }
     file_put_contents($dir . '/css/theme.1.css', "/* YOOtheme Pro v5.0.58 compiled on 2026-12-10T00:00:00+00:00 */\nhtml{background:#fff}");
 
-    return new FakePlatform($store, $store->capture(1, Scheme::Light, 'fuse', new DateTimeImmutable('2026-12-10T12:00:00Z')));
+    return new FakePlatform($store, $store->capture(1, Scheme::Light, 'fuse', new DateTimeImmutable('2026-12-10T12:00:00Z')), $locale);
 }
 
 /** @param array<string, mixed> $extra */
@@ -64,6 +64,12 @@ describe('HeaderItem (WordPress)', function () {
             ->and($listener->widgets)->not->toHaveKey('toolbar-left')
             ->and($listener->widgets['navbar'][1]->content)->toContain(' hidden>')
             ->and($GLOBALS['yootheme_app'][Metadata::class]->set)->toHaveKeys(['style:darkmode-toggle', 'script:darkmode-toggle']);
+    });
+
+    it('names the toggle in the language of the page', function () {
+        (new HeaderItem(headerConfig(), headerPlatform($this->dir, true, 'de_DE')))->append('navbar');
+
+        expect($GLOBALS['yootheme_app'][WidgetsListener::class]->widgets['navbar'][0]->content)->toContain('aria-label="Farbschema"');
     });
 
     it('marks only a configured sidebar as active, and only with a scheme or in the customizer', function () {
@@ -124,6 +130,13 @@ describe('HeaderModules (Joomla)', function () {
             ->and(json_decode($ours[0]->params, true))->toBe(['layout' => 'blank'])
             ->and($ours[0]->content)->toContain('data-darkmode-scheme-only')
             ->and($GLOBALS['yootheme_app'][Metadata::class]->set)->toHaveKey('script:darkmode-toggle');
+    });
+
+    it('names the toggle in the language of the page', function () {
+        $event = new FakeModuleEvent([]);
+        (new HeaderModules(headerConfig(), headerPlatform($this->dir, true, 'nl-NL'), new HtmlDocument()))->handle($event);
+
+        expect($event->modules[0]->content)->toContain('aria-label="Kleurenschema"');
     });
 
     it('places "start" after the position\'s leading menu modules and "end" after its last module', function (string $edge, array $expected) {

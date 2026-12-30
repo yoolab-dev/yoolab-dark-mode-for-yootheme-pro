@@ -6,7 +6,7 @@ YOOtheme customizer**, or one **generated from your main style** when you have n
 YOOtheme and YOOtheme Pro are trademarks of YOOtheme GmbH. This project is not affiliated with them;
 it only uses YOOtheme Pro's public extension points and ships no YOOtheme code.
 
-- **Status:** 0.11.4 (see [`CHANGELOG.md`](CHANGELOG.md)). WordPress 6.4+ and Joomla 5.4.12+ / 6.2.2+ (0.11.x tested on WordPress 7.2 and Joomla 6.2.2; earlier releases also on WordPress 6.4 and Joomla 5.4), YOOtheme Pro 5.0.60+, PHP 8.3+.
+- **Status:** see [`CHANGELOG.md`](CHANGELOG.md). WordPress 6.7+ or Joomla 5.4.12+ / 6.2.2+, YOOtheme Pro 5.0.60+, PHP 8.4+.
 - **Name:** *Yoolab Dark Mode for YOOtheme Pro* (wordpress.org asked for a distinctive first word);
   WordPress folder and text domain `yoolab-dark-mode-for-yootheme-pro`, Joomla plugin
   *System - Yoolab Dark Mode for YOOtheme Pro* (element `darkmode`, unchanged). Up to 0.11.0 the
@@ -16,6 +16,22 @@ it only uses YOOtheme Pro's public extension points and ships no YOOtheme code.
 - **Feasibility spike:** [`spike/README.md`](spike/README.md)
 - **Licence:** MIT; the Joomla package is distributed under GPL-2.0-or-later (see License). Releases up to 0.7.0 stay available under GPL-2.0-or-later. YOOtheme Pro is not
   included; see `NOTICE`.
+
+## Install and update
+
+Download the zip for your CMS from the
+[latest release](https://github.com/yoolab-dev/yoolab-dark-mode-for-yootheme-pro/releases/latest) and install it like any
+plugin. On Joomla, enable "System - Yoolab Dark Mode for YOOtheme Pro" afterwards.
+
+- **WordPress** shows new versions on the plugins screen from 0.12.0 on, with "update now" and automatic updates (off until
+  you turn them on). Coming from 0.11.4 or older, upload the new zip over the old one once. The captured scheme is kept.
+- **Joomla** offers new versions in the extension manager.
+- Neither CMS installs a file that does not match the checksum of the release. Check a download yourself: `SHA256SUMS`, or
+  `gh attestation verify <file> --repo yoolab-dev/yoolab-dark-mode-for-yootheme-pro` (from 0.12.0).
+
+**When the plugin breaks** (an update that stopped halfway, an error in its code), your pages go on in their main style and
+the captured scheme stays, so everything is back when the plugin works again. The PHP error log names the fault, and
+WordPress says on the dashboard when the plugin could not start.
 
 ## How it works
 
@@ -92,7 +108,9 @@ For another variant (segmented, with labels), put the element in a builder area 
 a **Builder** widget (*Customizer → Layout → Widgets*), on Joomla a **YOOtheme Builder** module, in a
 header position — and a second one in a mobile position.
 
-The labels are editable, which is how you translate them. The toggle is hidden on the site until an
+Labels left empty follow the language of the page: English, Dutch, French, German, Italian, Portuguese and Spanish,
+in the header too. Elements placed before this version hold the English words: clear the four label fields once. For
+another language or wording, fill them in; for the header, use the element as described above. The toggle is hidden on the site until an
 alternate scheme has been captured, and for visitors without JavaScript. Its assets load only on
 pages that contain a toggle.
 
@@ -142,10 +160,14 @@ Uninstall*) removes its state and the captured sheets. YOOtheme's own files are 
 
 ```bash
 composer install            # dev tools from composer.lock (pint, phpstan, pest)
-npm ci                      # axe-core for the e2e checks (package-lock.json, min-release-age=7)
-composer check              # pint --test, phpstan level 8, pest (Unit), node --test (head.js)
-bin/build.sh all 0.11.3      # -> dist/yoolab-dark-mode-for-yootheme-pro-{wordpress,joomla}-0.11.3.zip + SHA256SUMS
-tests/e2e/run.sh [wordpress|joomla|all]   # browser + builder UI checks on the sandbox, see tests/e2e/README.md
+npm ci                      # axe-core for the browser checks (package-lock.json)
+composer check              # pint --test, phpstan level 10 (PHP 8.4 syntax), pest (Unit), node --test (head.js)
+bin/build.sh all 0.12.0      # dist/: both zips, their update files and SBOMs, SHA256SUMS; attach all of it to every
+                            # release; reproducible: same commit, same bytes
+tests/e2e/lab/setup.sh      # once: WordPress, Joomla 6 and Joomla 5.4 with YOOtheme Pro (commercial, so never in CI)
+tests/e2e/run.sh            # in the browser and the builder, on the three sites, see tests/e2e/README.md
+tests/e2e/faults.py wordpress       # the plugin broken in every way (also joomla, joomla54)
+VERSION=0.12.0 tests/e2e/upgrade.sh # over the last release, then an update offered and installed by the CMS
 ```
 
 Before pushing, also run:

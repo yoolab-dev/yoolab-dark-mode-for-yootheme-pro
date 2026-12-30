@@ -6,6 +6,7 @@ namespace DarkMode\Joomla;
 
 use DarkMode\InvalidSheet;
 use DarkMode\Scheme;
+use DarkMode\Typed;
 use Joomla\CMS\Factory;
 use Joomla\Database\DatabaseInterface;
 
@@ -25,7 +26,7 @@ final class Admin
     public static function styles(): array
     {
         $db = Factory::getContainer()->get(DatabaseInterface::class);
-        $query = $db->getQuery(true)
+        $query = $db->createQuery()
             ->select([$db->quoteName('id'), $db->quoteName('title')])
             ->from($db->quoteName('#__template_styles'))
             ->where([
@@ -37,7 +38,7 @@ final class Admin
 
         $styles = [];
         foreach ($db->setQuery($query)->loadObjectList() as $row) {
-            $styles[(int) $row->id] = (string) $row->title;
+            $styles[Typed::int($row->id)] = Typed::string($row->title);
         }
 
         return $styles;
@@ -47,7 +48,7 @@ final class Admin
     public static function extensionId(): int
     {
         $db = Factory::getContainer()->get(DatabaseInterface::class);
-        $query = $db->getQuery(true)
+        $query = $db->createQuery()
             ->select($db->quoteName('extension_id'))
             ->from($db->quoteName('#__extensions'))
             ->where([
@@ -56,7 +57,7 @@ final class Admin
                 $db->quoteName('element') . ' = ' . $db->quote('darkmode'),
             ]);
 
-        return (int) $db->setQuery($query)->loadResult();
+        return Typed::int($db->setQuery($query)->loadResult());
     }
 
     /**

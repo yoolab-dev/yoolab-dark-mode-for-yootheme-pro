@@ -69,7 +69,7 @@ if (!registry || !http) {
 
                 if (!s) {
                     // The Styler store is internal to YOOtheme: a future version may rename it.
-                    this.error = this.$t('This YOOtheme version does not expose its style compiler. Capture from the Dark Mode admin page instead.');
+                    this.error = this.$t('This YOOtheme version does not expose its style compiler. Capture from the settings page instead: %page%.', { page: initial.page });
                     return;
                 }
                 if (!s.style?.id) {
@@ -143,8 +143,8 @@ if (!registry || !http) {
                 ]));
                 return h('div', { class: 'uk-margin-small', attrs: { 'data-darkmode-contrast': '', 'data-darkmode-contrast-total': String(total) } }, [
                     h('p', { class: 'uk-text-warning uk-margin-xsmall' }, this.$t(
-                        '%total% colour pairs are harder to read in the %alt% scheme (lowest first). Full list on the Dark Mode admin page.',
-                        { total, alt },
+                        '%total% colour pairs are harder to read in the %alt% scheme (lowest first). Full list: %page%.',
+                        { total, alt, page: initial.page },
                     )),
                     h('ul', { class: 'uk-list uk-list-collapse' }, rows),
                 ]);

@@ -6,6 +6,7 @@ namespace Joomla\Plugin\System\DarkMode\Extension;
 
 defined('_JEXEC') or exit;
 
+use DarkMode\Guard;
 use DarkMode\Joomla\Admin;
 use DarkMode\Joomla\JoomlaPlatform;
 use Joomla\CMS\Event\Plugin\AjaxEvent;
@@ -31,25 +32,21 @@ final class DarkMode extends CMSPlugin implements SubscriberInterface
 
     public function onAfterInitialise(): void
     {
-        // Our own classes are always autoloadable: the admin options field needs them even when
-        // YOOtheme Pro is not booted in this request.
-        require_once dirname(__DIR__, 2) . '/autoload.php';
-
         // YOOtheme Pro is not installed: stay inert on the site.
         if (!class_exists(Application::class, false)) {
             return;
         }
 
-        Application::getInstance()->load(dirname(__DIR__, 2) . '/modules/*/bootstrap.php');
+        Guard::run('boot', static fn() => Application::getInstance()->load(dirname(__DIR__, 2) . '/modules/*/bootstrap.php'));
     }
 
     /** Capture / remove / lightweight mode, posted by the options field's buttons. Redirects back to the options page. */
     public function onAjax(AjaxEvent $event): void
     {
         $app = $this->getApplication();
-        $user = $app->getIdentity();
+        $user = $app?->getIdentity();
 
-        if (!$app->isClient('administrator') || !$user || !$user->authorise('core.admin')) {
+        if ($app === null || !$app->isClient('administrator') || !$user || !$user->authorise('core.admin')) {
             throw new \RuntimeException('Not allowed.', 403);
         }
 

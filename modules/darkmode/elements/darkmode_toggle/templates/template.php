@@ -6,6 +6,8 @@
  * @var YOOtheme\View        $this
  */
 
+use DarkMode\Guard;
+use DarkMode\Platform;
 use DarkMode\Toggle;
 
 use function YOOtheme\app;
@@ -19,7 +21,10 @@ if (!defined('ABSPATH')) {
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 
 $isCustomizer = (bool) app(YOOtheme\Config::class)->get('app.isCustomizer');
-$toggle = Toggle::fromProps($props);
+$toggle = Guard::run('toggle', static fn(): Toggle => Toggle::fromProps($props, app(Platform::class)->locale()));
+if ($toggle === null) {
+    return;
+}
 
 // On the site the markup starts `hidden`: toggle.js reveals it once head.js is running, so
 // visitors without JavaScript never see a button that cannot work. The customizer shows it.
@@ -35,3 +40,5 @@ $note = !empty($props['darkmode_inactive'])
 
 // YOOtheme's element builder escapes attributes; Toggle::markup() escapes every value.
 echo $el($props, $attrs, $toggle->markup() . $note); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+
+// end

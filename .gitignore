@@ -9,3 +9,5 @@
 /.playwright-cli/
 /spike/out/
 /node_modules/
+/.lab/
+__pycache__/

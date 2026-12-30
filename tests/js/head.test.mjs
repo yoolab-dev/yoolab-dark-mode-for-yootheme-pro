@@ -364,6 +364,16 @@ test('an alternate sheet that loads after all is used again', () => {
   assert.equal(r.els['darkmode-base'].media, 'not all');
 });
 
+test('a loaded sheet is switched itself: Safari would load it again if its link changed', () => {
+  const r = run({ loaded: true });
+  const base = r.els['darkmode-base'], alt = r.els['darkmode-alt'], before = [base.media, alt.media];
+  base.sheet.media = { mediaText: base.media };
+  alt.sheet.media = { mediaText: alt.media };
+  r.window.darkmode.set('dark');
+  assert.deepEqual([base.sheet.media.mediaText, alt.sheet.media.mediaText], ['not all', 'all']);
+  assert.deepEqual([base.media, alt.media], before);
+});
+
 test('another tab: a stored change is shown here without writing storage again', () => {
   const r = run();
   r.store.set('darkmode', 'dark');

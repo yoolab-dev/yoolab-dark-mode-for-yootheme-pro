@@ -4,7 +4,7 @@
   "type": "project",
   "license": "MIT",
   "require": {
-    "php": ">=8.3"
+    "php": ">=8.4"
   },
   "require-dev": {
     "laravel/pint": "1.33.0",
@@ -20,7 +20,8 @@
   },
   "autoload-dev": {
     "psr-4": {
-      "DarkMode\\Tests\\": "tests/"
+      "DarkMode\\Tests\\": "tests/",
+      "Joomla\\Plugin\\System\\DarkMode\\": "build/joomla/src/"
     }
   },
   "scripts": {
@@ -38,16 +39,11 @@
   },
   "config": {
     "platform": {
-      "php": "8.4.28"
+      "php": "8.4.29"
     },
     "sort-packages": true,
     "allow-plugins": {
       "pestphp/pest-plugin": true
-    },
-    "policy": {
-      "cooldown": {
-        "period": "7 days"
-      }
     }
   },
   "minimum-stability": "stable"

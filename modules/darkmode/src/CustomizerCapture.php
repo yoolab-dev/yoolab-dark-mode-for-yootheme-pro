@@ -40,10 +40,17 @@ final class CustomizerCapture
     /** `customizer.init` */
     public function handle(): void
     {
+        Guard::run('customizer', $this->load(...));
+    }
+
+    private function load(): void
+    {
         if (!$this->platform->canCapture()) {
             return;
         }
 
+        // First: after a fault there is no panel rather than an empty one.
+        $state = $this->platform->state(Typed::int($this->config->get('theme.id')));
         $this->config->set('customizer.sections.settings.fields.settings.items.' . self::PANEL, 'Dark Mode');
         $this->config->set('customizer.panels.' . self::PANEL, [
             'title' => 'Dark Mode',
@@ -54,10 +61,9 @@ final class CustomizerCapture
             ],
         ]);
 
-        $state = $this->platform->state((int) $this->config->get('theme.id'));
         $this->metadata->set('script:darkmode-customizer-data', sprintf(
             'window.darkmodeCustomizer = %s;',
-            json_encode(['state' => $state === null ? null : self::summary($state)], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES),
+            json_encode(['state' => $state === null ? null : self::summary($state), 'page' => defined('_JEXEC') ? 'System → Plugins → System - Yoolab Dark Mode for YOOtheme Pro' : 'Appearance → Dark Mode'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES),
         ));
         $this->metadata->set('script:darkmode-customizer', [
             // A file path: YOOtheme turns it into the right URL.
@@ -73,7 +79,7 @@ final class CustomizerCapture
             return $response->withStatus(403)->withJson(['message' => 'Insufficient User Rights.']);
         }
 
-        $themeId = (int) $config->get('theme.id');
+        $themeId = Typed::int($config->get('theme.id'));
 
         try {
             [$css, $rtl] = self::sheets($request);
@@ -87,7 +93,7 @@ final class CustomizerCapture
             }
 
             // As YOOtheme's StyleController does on save: Google Fonts become local files.
-            $header = sprintf("/* YOOtheme Pro v%s compiled on %s (captured by Dark Mode) */\n", (string) $config->get('theme.version'), gmdate(DATE_W3C));
+            $header = sprintf("/* YOOtheme Pro v%s compiled on %s (captured by Dark Mode) */\n", Typed::string($config->get('theme.version')), gmdate(DATE_W3C));
             $css = $header . self::localFonts($fonts, $css);
             $rtl = $rtl === null ? null : $header . self::localFonts($fonts, $rtl);
 
@@ -115,7 +121,7 @@ final class CustomizerCapture
             return $response->withStatus(403)->withJson(['message' => 'Insufficient User Rights.']);
         }
 
-        $themeId = (int) $config->get('theme.id');
+        $themeId = Typed::int($config->get('theme.id'));
 
         try {
             $state = $platform->store()->generate($themeId, new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
@@ -142,7 +148,7 @@ final class CustomizerCapture
             return $response->withStatus(403)->withJson(['message' => 'Insufficient User Rights.']);
         }
 
-        $themeId = (int) $config->get('theme.id');
+        $themeId = Typed::int($config->get('theme.id'));
         $state = $platform->state($themeId);
         if ($state === null || !$platform->store()->has($state)) {
             return $response->withStatus(400)->withJson(['message' => 'Capture or generate an alternate scheme first.']);

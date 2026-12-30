@@ -4,6 +4,41 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.12.0] - 2026-12-30
+
+**This version needs PHP 8.4 or newer.** On Joomla, look under *System → System Information*; on WordPress, under
+*Tools → Site Health → Info → Server*. With PHP 8.3, ask your host to switch the site to 8.4 first. Until then your site
+stays on 0.11.4, which keeps working but gets no more updates, security fixes included.
+
+### Added
+
+- **Notice of new versions on WordPress** (copy from GitHub). The plugins screen shows new releases, with WordPress's own
+  "update now" and automatic updates (off until you turn them on). The downloaded file must match the checksum of the
+  release, or nothing is installed. Versions up to 0.11.4 do not look for updates on WordPress: install this one by hand,
+  once. Joomla already shows new releases under *System → Update → Extensions*.
+- Each release comes with a list of what is inside it (SBOM, CycloneDX format) and a signed record of how it was built.
+- WordPress: a suggested text for your privacy policy, under *Settings → Privacy → Policy Guide*.
+
+### Fixed
+
+- **The toggle's labels follow the language of the page:** Dutch, French, German, Italian, Portuguese and Spanish, besides
+  English. The header toggle was always announced in English and could not be changed. Toggle elements you already have
+  keep the words stored in them until you clear the label fields.
+- **Safari:** the page no longer blinks without styles for a moment when the scheme switches.
+- **Dates of a captured scheme** are shown in your site's own format, language and time zone.
+- **Joomla:** in the plugin's options, the table of template styles scrolls on small screens and its buttons no longer touch.
+- **Customizer:** its messages name the settings page of your CMS.
+
+### Changed
+
+- **WordPress 6.7 or newer is required** (it was 6.4).
+- **PHP 8.4 or newer is required** (it was 8.3). Neither CMS installs this version on an older PHP.
+- **A fault in the plugin never takes a page down.** After an interrupted update or an error in its code, the page shows its
+  main style, or goes on without the toggle or the dark image that failed. The captured scheme stays, so all of it is back
+  once the plugin works again.
+- **Author:** Yoolab (https://yoolab.dev, hello@yoolab.dev) in the plugin headers and the licence. Nothing changes on your site.
+- Joomla's list of updates marks releases that fix a security flaw.
+
 ## [0.11.4] - 2026-12-24
 
 Upgrading keeps every setting and captured sheet.

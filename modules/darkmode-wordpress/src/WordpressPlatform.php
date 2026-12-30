@@ -8,6 +8,7 @@ use DarkMode\LogLevel;
 use DarkMode\Platform;
 use DarkMode\SheetStore;
 use DarkMode\State;
+use DarkMode\Typed;
 use YOOtheme\Path;
 
 /**
@@ -86,6 +87,11 @@ final class WordpressPlatform implements Platform
         return current_user_can('edit_theme_options');
     }
 
+    public function locale(): string
+    {
+        return determine_locale();
+    }
+
     public function log(string $level, string $event, array $fields = []): void
     {
         self::write($level, $event, $fields);
@@ -99,7 +105,7 @@ final class WordpressPlatform implements Platform
      */
     public static function write(string $level, string $event, array $fields = []): void
     {
-        $configured = defined('YOOLAB_DARKMODE_LOG_LEVEL') ? (string) constant('YOOLAB_DARKMODE_LOG_LEVEL') : null;
+        $configured = defined('YOOLAB_DARKMODE_LOG_LEVEL') ? Typed::string(constant('YOOLAB_DARKMODE_LOG_LEVEL')) : null;
         if (!LogLevel::allows($level, $configured, defined('WP_DEBUG') && constant('WP_DEBUG'))) {
             return;
         }

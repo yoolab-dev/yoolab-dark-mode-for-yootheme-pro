@@ -7,6 +7,7 @@ namespace DarkMode\Joomla;
 use DarkMode\Platform;
 use DarkMode\SheetStore;
 use DarkMode\State;
+use DarkMode\Typed;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Log\Log;
 use Joomla\CMS\Uri\Uri;
@@ -76,6 +77,11 @@ final class JoomlaPlatform implements Platform
         return $user !== null && $user->authorise('core.admin');
     }
 
+    public function locale(): string
+    {
+        return Factory::getApplication()->getLanguage()->getTag();
+    }
+
     public function log(string $level, string $event, array $fields = []): void
     {
         $priority = ['ERROR' => Log::ERROR, 'WARN' => Log::WARNING][$level] ?? Log::INFO;
@@ -90,7 +96,7 @@ final class JoomlaPlatform implements Platform
         }
 
         $db = self::db();
-        $query = $db->getQuery(true)
+        $query = $db->createQuery()
             ->select($db->quoteName('custom_data'))
             ->from($db->quoteName('#__extensions'))
             ->where(self::row($db));
@@ -98,7 +104,7 @@ final class JoomlaPlatform implements Platform
         $this->raw = is_string($raw) ? $raw : null;
         $decoded = $this->raw !== null && $this->raw !== '' ? json_decode($this->raw, true) : null;
 
-        return $this->data = is_array($decoded) ? $decoded : [];
+        return $this->data = Typed::map($decoded);
     }
 
     /**
@@ -121,7 +127,8 @@ final class JoomlaPlatform implements Platform
                 return; // nothing changed (MySQL would report 0 affected rows)
             }
 
-            $query = $db->getQuery(true)
+            $stored = $json; // bind() takes $json by reference
+            $query = $db->createQuery()
                 ->update($db->quoteName('#__extensions'))
                 ->set($db->quoteName('custom_data') . ' = :json')
                 ->where(self::row($db))
@@ -136,7 +143,7 @@ final class JoomlaPlatform implements Platform
 
             if ($db->getAffectedRows() > 0) {
                 $this->data = $data;
-                $this->raw = $json;
+                $this->raw = $stored;
 
                 return;
             }

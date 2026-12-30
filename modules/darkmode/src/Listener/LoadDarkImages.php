@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DarkMode\Listener;
 
 use DarkMode\DarkImages;
+use DarkMode\Guard;
 use YOOtheme\Config;
 use YOOtheme\Html\HtmlElement;
 
@@ -21,7 +22,7 @@ final class LoadDarkImages
      */
     public function type(array $type): array
     {
-        return $this->enabled() ? DarkImages::addField($type) : $type;
+        return Guard::run('image field', fn(): array => $this->enabled() ? DarkImages::addField($type) : $type, $type);
     }
 
     /**
@@ -29,9 +30,9 @@ final class LoadDarkImages
      * @param array<string, mixed> $params
      * @param callable $next
      */
-    public function image($element, $params, $next): HtmlElement
+    public function image($element, $params, $next): mixed
     {
-        return $this->enabled() ? DarkImages::handle($element, $params, $next) : $next($element, $params);
+        return Guard::run('image version', $this->enabled(...), false) ? DarkImages::handle($element, $params, $next) : $next($element, $params);
     }
 
     private function enabled(): bool
