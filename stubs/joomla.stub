@@ -23,7 +23,7 @@ namespace Joomla\Database {
 
     interface DatabaseInterface
     {
-        public function getQuery(bool $new = false): QueryInterface;
+        public function createQuery(): QueryInterface;
         public function setQuery(QueryInterface|string $query): static;
         public function loadResult(): mixed;
         /** @return array<int, \stdClass> */
@@ -131,9 +131,17 @@ namespace Joomla\Input {
     }
 }
 
+namespace Joomla\CMS\Language {
+    class Language
+    {
+        public function getTag(): string {}
+    }
+}
+
 namespace Joomla\CMS\Application {
     class CMSApplication
     {
+        public function getLanguage(): \Joomla\CMS\Language\Language {}
         public function isClient(string $identifier): bool {}
         public function getIdentity(): ?\Joomla\CMS\User\User {}
         public function getInput(): \Joomla\Input\Input {}

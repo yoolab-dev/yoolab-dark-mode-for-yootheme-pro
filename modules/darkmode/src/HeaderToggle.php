@@ -193,9 +193,9 @@ final class HeaderToggle
     /**
      * The toggle markup for a header item. Hidden on the site until toggle.js runs (as the element).
      */
-    public static function markup(mixed $noAuto, bool $visible): string
+    public static function markup(mixed $noAuto, bool $visible, string $locale = ''): string
     {
-        $toggle = Toggle::fromProps(['variant' => 'icon', 'show_auto' => !in_array($noAuto, [true, 1, '1', 'true'], true)]);
+        $toggle = Toggle::fromProps(['variant' => 'icon', 'show_auto' => !in_array($noAuto, [true, 1, '1', 'true'], true)], $locale);
 
         return sprintf(
             '<div class="darkmode-toggle darkmode-toggle--icon darkmode-toggle--header" data-darkmode-toggle="icon"%s>%s</div>',

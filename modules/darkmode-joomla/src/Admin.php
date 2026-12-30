@@ -25,7 +25,7 @@ final class Admin
     public static function styles(): array
     {
         $db = Factory::getContainer()->get(DatabaseInterface::class);
-        $query = $db->getQuery(true)
+        $query = $db->createQuery()
             ->select([$db->quoteName('id'), $db->quoteName('title')])
             ->from($db->quoteName('#__template_styles'))
             ->where([
@@ -47,7 +47,7 @@ final class Admin
     public static function extensionId(): int
     {
         $db = Factory::getContainer()->get(DatabaseInterface::class);
-        $query = $db->getQuery(true)
+        $query = $db->createQuery()
             ->select($db->quoteName('extension_id'))
             ->from($db->quoteName('#__extensions'))
             ->where([

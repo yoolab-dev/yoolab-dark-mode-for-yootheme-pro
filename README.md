@@ -92,7 +92,9 @@ For another variant (segmented, with labels), put the element in a builder area 
 a **Builder** widget (*Customizer → Layout → Widgets*), on Joomla a **YOOtheme Builder** module, in a
 header position — and a second one in a mobile position.
 
-The labels are editable, which is how you translate them. The toggle is hidden on the site until an
+Labels left empty follow the language of the page: English, Dutch, French, German, Italian, Portuguese and Spanish,
+in the header too. Elements placed before this version hold the English words: clear the four label fields once. For
+another language or wording, fill them in; for the header, use the element as described above. The toggle is hidden on the site until an
 alternate scheme has been captured, and for visitors without JavaScript. Its assets load only on
 pages that contain a toggle.
 

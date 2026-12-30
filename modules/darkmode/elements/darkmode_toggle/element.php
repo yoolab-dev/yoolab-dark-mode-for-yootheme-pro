@@ -25,10 +25,6 @@ return [
         'variant' => 'icon',
         'show_labels' => true,
         'show_auto' => true,
-        'label_group' => 'Color scheme',
-        'label_light' => 'Light',
-        'label_dark' => 'Dark',
-        'label_auto' => 'Auto',
         // Same default spacing as YOOtheme's native elements.
         'margin_top' => 'default',
         'margin_bottom' => 'default',
@@ -82,12 +78,14 @@ return [
         ],
         'label_group' => [
             'label' => 'Accessible name',
-            'description' => 'Announced by screen readers, for example "Color scheme".',
+            'description' => 'Announced by screen readers. Leave this and the labels empty to show them in the language of the page.',
+            'attrs' => ['placeholder' => 'Color scheme'],
         ],
-        'label_light' => ['label' => 'Light label'],
-        'label_dark' => ['label' => 'Dark label'],
+        'label_light' => ['label' => 'Light label', 'attrs' => ['placeholder' => 'Light']],
+        'label_dark' => ['label' => 'Dark label', 'attrs' => ['placeholder' => 'Dark']],
         'label_auto' => [
             'label' => 'Auto label',
+            'attrs' => ['placeholder' => 'Auto'],
             'description' => '"Auto" follows the visitor\'s operating system setting.',
             'enable' => 'show_auto',
         ],

@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- WordPress: a suggested text for your privacy policy, under *Settings → Privacy → Policy Guide*.
+
+### Fixed
+
+- **The toggle's labels follow the language of the page:** Dutch, French, German, Italian, Portuguese and Spanish, besides
+  English. The header toggle was always announced in English and could not be changed. Toggle elements you already have
+  keep the words stored in them until you clear the label fields.
+
+### Changed
+
+- Joomla's list of updates marks releases that fix a security flaw.
+
 ## [0.11.4] - 2026-12-24
 
 Upgrading keeps every setting and captured sheet.

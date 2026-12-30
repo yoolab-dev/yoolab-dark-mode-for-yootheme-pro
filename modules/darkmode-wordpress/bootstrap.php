@@ -18,6 +18,7 @@ return [
 
     'actions' => [
         'admin_menu' => [SettingsPage::class => '@addMenu'],
+        'admin_init' => [Privacy::class => 'register'],
         'admin_post_yoolab_darkmode_capture' => [SettingsPage::class => '@capture'],
         'admin_post_yoolab_darkmode_generate' => [SettingsPage::class => '@generate'],
         'admin_post_yoolab_darkmode_lightweight' => [SettingsPage::class => '@lightweight'],

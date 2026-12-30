@@ -69,7 +69,12 @@ namespace DarkMode\Tests {
 
     final class FakePlatform implements Platform
     {
-        public function __construct(private readonly SheetStore $store, private readonly ?State $state) {}
+        public function __construct(private readonly SheetStore $store, private readonly ?State $state, private readonly string $locale = 'en_GB') {}
+
+        public function locale(): string
+        {
+            return $this->locale;
+        }
 
         public function store(): SheetStore
         {

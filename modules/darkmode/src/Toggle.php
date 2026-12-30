@@ -12,10 +12,22 @@ namespace DarkMode;
  * - segmented: role="radiogroup" with three role="radio" buttons, roving tabindex, arrow keys.
  * - Without "Auto" ($auto false): only light and dark are offered; the toggle reflects the scheme
  *   actually shown (a visitor who has not chosen yet still follows the operating system).
+ * - Labels left empty follow the language of the page (LABELS); a language not listed gets English.
  */
 final class Toggle
 {
     public const PREFS = ['light', 'dark', 'auto'];
+
+    /** @var array<string, array{group: string, light: string, dark: string, auto: string}> by language code */
+    private const LABELS = [
+        'en' => ['group' => 'Color scheme', 'light' => 'Light', 'dark' => 'Dark', 'auto' => 'Auto'],
+        'de' => ['group' => 'Farbschema', 'light' => 'Hell', 'dark' => 'Dunkel', 'auto' => 'Automatisch'],
+        'es' => ['group' => 'Esquema de color', 'light' => 'Claro', 'dark' => 'Oscuro', 'auto' => 'Automático'],
+        'fr' => ['group' => 'Thème de couleur', 'light' => 'Clair', 'dark' => 'Sombre', 'auto' => 'Automatique'],
+        'it' => ['group' => 'Schema di colori', 'light' => 'Chiaro', 'dark' => 'Scuro', 'auto' => 'Automatico'],
+        'nl' => ['group' => 'Kleurenschema', 'light' => 'Licht', 'dark' => 'Donker', 'auto' => 'Automatisch'],
+        'pt' => ['group' => 'Esquema de cores', 'light' => 'Claro', 'dark' => 'Escuro', 'auto' => 'Automático'],
+    ];
 
     private const ICONS = [
         'light' => '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="3.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M10 1.5v2.5M10 16v2.5M1.5 10H4M16 10h2.5M4 4l1.8 1.8M14.2 14.2L16 16M4 16l1.8-1.8M14.2 5.8L16 4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>',
@@ -37,19 +49,23 @@ final class Toggle
         return $this->auto ? self::PREFS : ['light', 'dark'];
     }
 
-    /** @param array<string, mixed> $props */
-    public static function fromProps(array $props): self
+    /**
+     * @param array<string, mixed> $props
+     * @param string $locale the page's language (Platform::locale())
+     */
+    public static function fromProps(array $props, string $locale = ''): self
     {
-        $text = static fn(string $key, string $default): string => is_string($props[$key] ?? null) && trim($props[$key]) !== '' ? trim($props[$key]) : $default;
+        $labels = self::LABELS[strtolower(substr($locale, 0, (int) strcspn($locale, '_-')))] ?? self::LABELS['en'];
+        $text = static fn(string $key): string => is_string($props['label_' . $key] ?? null) && trim($props['label_' . $key]) !== '' ? trim($props['label_' . $key]) : $labels[$key];
 
         return new self(
             ($props['variant'] ?? 'icon') === 'segmented' ? 'segmented' : 'icon',
             ($props['show_labels'] ?? true) !== false,
             [
-                'group' => $text('label_group', 'Color scheme'),
-                'light' => $text('label_light', 'Light'),
-                'dark' => $text('label_dark', 'Dark'),
-                'auto' => $text('label_auto', 'Auto'),
+                'group' => $text('group'),
+                'light' => $text('light'),
+                'dark' => $text('dark'),
+                'auto' => $text('auto'),
             ],
             ($props['show_auto'] ?? true) !== false,
         );

@@ -22,6 +22,9 @@ interface Platform
     /** The current user may capture or remove a scheme (WordPress: edit_theme_options; Joomla: core.admin). */
     public function canCapture(): bool;
 
+    /** The language of the page, for example `de_DE` or `de-DE`. */
+    public function locale(): string;
+
     /**
      * One structured event in the CMS log. $level: INFO | WARN | ERROR.
      *

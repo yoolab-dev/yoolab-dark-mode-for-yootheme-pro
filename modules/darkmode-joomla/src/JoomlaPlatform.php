@@ -76,6 +76,11 @@ final class JoomlaPlatform implements Platform
         return $user !== null && $user->authorise('core.admin');
     }
 
+    public function locale(): string
+    {
+        return Factory::getApplication()->getLanguage()->getTag();
+    }
+
     public function log(string $level, string $event, array $fields = []): void
     {
         $priority = ['ERROR' => Log::ERROR, 'WARN' => Log::WARNING][$level] ?? Log::INFO;
@@ -90,7 +95,7 @@ final class JoomlaPlatform implements Platform
         }
 
         $db = self::db();
-        $query = $db->getQuery(true)
+        $query = $db->createQuery()
             ->select($db->quoteName('custom_data'))
             ->from($db->quoteName('#__extensions'))
             ->where(self::row($db));
@@ -121,7 +126,7 @@ final class JoomlaPlatform implements Platform
                 return; // nothing changed (MySQL would report 0 affected rows)
             }
 
-            $query = $db->getQuery(true)
+            $query = $db->createQuery()
                 ->update($db->quoteName('#__extensions'))
                 ->set($db->quoteName('custom_data') . ' = :json')
                 ->where(self::row($db))

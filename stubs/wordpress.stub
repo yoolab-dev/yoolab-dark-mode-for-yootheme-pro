@@ -40,6 +40,8 @@ function get_template_directory_uri(): string {}
 function wp_make_link_relative(string $link): string {}
 
 function is_admin(): bool {}
+function determine_locale(): string {}
+function wp_add_privacy_policy_content(string $plugin_name, string $policy_text): void {}
 
 class WP_Screen
 {

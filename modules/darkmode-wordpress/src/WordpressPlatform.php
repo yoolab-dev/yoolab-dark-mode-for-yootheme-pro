@@ -86,6 +86,11 @@ final class WordpressPlatform implements Platform
         return current_user_can('edit_theme_options');
     }
 
+    public function locale(): string
+    {
+        return determine_locale();
+    }
+
     public function log(string $level, string $event, array $fields = []): void
     {
         self::write($level, $event, $fields);

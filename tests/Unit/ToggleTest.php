@@ -34,6 +34,18 @@ describe('Toggle', function () {
             ->and($html)->toContain('aria-label="Light" title="Light"');
     });
 
+    it('follows the language of the page where the owner wrote nothing', function (string $locale, array $expected) {
+        $labels = Toggle::fromProps(['label_dark' => 'Night'], $locale)->labels;
+
+        expect(array_values($labels))->toBe($expected);
+    })->with([
+        'WordPress' => ['de_DE_formal', ['Farbschema', 'Hell', 'Night', 'Automatisch']],
+        'Joomla' => ['pt-BR', ['Esquema de cores', 'Claro', 'Night', 'Automático']],
+        'without a country' => ['fr', ['Thème de couleur', 'Clair', 'Night', 'Automatique']],
+        'not translated' => ['ja', ['Color scheme', 'Light', 'Night', 'Auto']],
+        'unknown' => ['', ['Color scheme', 'Light', 'Night', 'Auto']],
+    ]);
+
     it('escapes owner-provided labels and ignores blank ones', function () {
         $html = Toggle::fromProps([
             'variant' => 'segmented',

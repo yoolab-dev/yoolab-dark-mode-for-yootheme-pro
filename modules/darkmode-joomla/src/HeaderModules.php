@@ -55,7 +55,7 @@ final class HeaderModules
         }
 
         $modules = $event->getModules();
-        $content = HeaderToggle::markup($this->config->get('~theme.' . HeaderToggle::NO_AUTO), $visible);
+        $content = HeaderToggle::markup($this->config->get('~theme.' . HeaderToggle::NO_AUTO), $visible, $this->platform->locale());
 
         foreach ($placements as $i => [$position, $edge]) {
             $module = (object) [

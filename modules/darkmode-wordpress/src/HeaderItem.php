@@ -64,7 +64,7 @@ final class HeaderItem
             'position' => $sidebar,
             'attrs' => ['class' => []],
             'type' => 'darkmode-toggle',
-            'content' => HeaderToggle::markup($this->config->get('~theme.' . HeaderToggle::NO_AUTO), $visible),
+            'content' => HeaderToggle::markup($this->config->get('~theme.' . HeaderToggle::NO_AUTO), $visible, $this->platform->locale()),
         ];
 
         // YOOtheme names a Navigation Menu widget's type "menu" (WidgetsListener::createWidget).
