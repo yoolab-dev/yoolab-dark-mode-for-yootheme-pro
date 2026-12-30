@@ -1,9 +1,9 @@
 === Yoolab Dark Mode for YOOtheme Pro ===
 Contributors: adioskid
 Tags: dark mode, color scheme, yootheme, accessibility, theme switcher
-Requires at least: 6.4
+Requires at least: 6.7
 Tested up to: 7.2
-Requires PHP: 8.3
+Requires PHP: 8.4
 Stable tag: {{VERSION}}
 License: MIT
 License URI: https://opensource.org/license/mit
@@ -37,7 +37,7 @@ The plugin sets no cookies and sends nothing about visitors anywhere: it never m
 
 == External services ==
 
-This plugin connects to one external service, from your server, only when an administrator captures a style. Visitors' browsers never contact it because of this plugin.
+The copy from WordPress.org connects to one external service, from your server, only when an administrator captures a style. Visitors' browsers never contact it because of this plugin.
 
 **Google Fonts** (Google LLC). When the style you capture in the customizer uses Google Fonts, the plugin downloads those font files to your server once (through YOOtheme Pro's own font loader, the same way YOOtheme Pro does when you save your main style), so visitors load them from your site.
 
@@ -46,6 +46,8 @@ This plugin connects to one external service, from your server, only when an adm
 * If the download fails, nothing is captured: the administrator sees an error and can try again. The plugin never stores a link to Google Fonts in the captured style.
 * Terms of service: https://developers.google.com/fonts/terms
 * Privacy policy: https://policies.google.com/privacy
+
+The copy from GitHub also asks github.com for new versions, without sending your site's address.
 
 == Installation ==
 
@@ -75,6 +77,14 @@ Earlier versions installed into `wp-content/plugins/darkmode` (0.9.0 and earlier
 Delete the older copy only while the new one is active: an inactive plugin does not run, so it cannot keep the data that the older copy's uninstaller removes. Deleting the new copy while the older one is still installed removes nothing.
 
 == Changelog ==
+
+= 0.12.0 =
+* Needs PHP 8.4 and WordPress 6.7 or newer.
+* Added: a suggested text for your privacy policy.
+* Added (copy from GitHub): the Plugins screen shows new releases.
+* Changed: a fault in the plugin never takes a page down; the page keeps its main style.
+* Fixed: the toggle's labels follow the language of the page.
+* Fixed: dates are shown in your site's own format and time zone.
 
 = 0.11.4 =
 * Added: a notice on the Plugins and Themes screens when YOOtheme Pro is not the active theme.

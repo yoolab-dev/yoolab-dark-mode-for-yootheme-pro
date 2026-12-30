@@ -6,6 +6,7 @@
 //   lowcontrast - synthetic, plus two text colours that are unreadable on its dark page
 //   darkimages - synthetic, plus image/panel elements with a dark image (generated JPEG/SVG files)
 //   header    - synthetic, plus the native header option: Navbar End (desktop) and Navbar End (mobile)
+//   everything - darkimages and header in one, for faults.py and works.py
 //   lightweight - synthetic on top of the site's real main sheet (see fixtures.php)
 //   multistyle - reset, then add a second YOOtheme style (a copy of the default one, with its
 //               compiled sheet) and capture the synthetic sheet for that second style only
@@ -66,7 +67,7 @@ if ($mode !== 'cleanup') {
             'type' => 'row', 'children' => [['type' => 'column', 'props' => new stdClass(), 'children' => [
                 $el('darkmode_toggle', ['variant' => 'icon', 'id' => 'e2e-icon']),
                 $el('darkmode_toggle', ['variant' => 'segmented', 'show_labels' => true, 'id' => 'e2e-segmented', 'label_light' => 'Claro']),
-                ...($mode === 'darkimages' ? darkImageNodes($el, $imageDir, 'images/darkmode-e2e') : []),
+                ...(in_array($mode, ['darkimages', 'everything'], true) ? darkImageNodes($el, $imageDir, 'images/darkmode-e2e') : []),
             ]]],
         ]],
     ]]];
@@ -103,7 +104,7 @@ $synthetic = static function (int $id, string $extra = '', bool $onMain = false)
     $stmt->execute();
 };
 
-if ($mode === 'synthetic' || $mode === 'darkimages' || $mode === 'header') {
+if (in_array($mode, ['synthetic', 'darkimages', 'header', 'everything'], true)) {
     $synthetic($themeId);
 }
 
@@ -135,7 +136,7 @@ $params = json_decode((string) $db->query("SELECT params FROM {$p}template_style
 $config = json_decode((string) ($params['config'] ?? '{}'), true) ?: [];
 $before = $config;
 unset($config['header']['darkmode_toggle'], $config['header']['darkmode_toggle_no_auto'], $config['mobile']['header']['darkmode_toggle']);
-if ($mode === 'header') {
+if ($mode === 'header' || $mode === 'everything') {
     $config['header']['darkmode_toggle'] = 'navbar:end';
     $config['mobile']['header']['darkmode_toggle'] = 'navbar-mobile:end';
 }

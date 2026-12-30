@@ -49,6 +49,8 @@ final class CustomizerCapture
             return;
         }
 
+        // First: after a fault there is no panel rather than an empty one.
+        $state = $this->platform->state(Typed::int($this->config->get('theme.id')));
         $this->config->set('customizer.sections.settings.fields.settings.items.' . self::PANEL, 'Dark Mode');
         $this->config->set('customizer.panels.' . self::PANEL, [
             'title' => 'Dark Mode',
@@ -59,7 +61,6 @@ final class CustomizerCapture
             ],
         ]);
 
-        $state = $this->platform->state(Typed::int($this->config->get('theme.id')));
         $this->metadata->set('script:darkmode-customizer-data', sprintf(
             'window.darkmodeCustomizer = %s;',
             json_encode(['state' => $state === null ? null : self::summary($state), 'page' => defined('_JEXEC') ? 'System → Plugins → System - Yoolab Dark Mode for YOOtheme Pro' : 'Appearance → Dark Mode'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES),

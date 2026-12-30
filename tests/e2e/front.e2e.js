@@ -206,7 +206,7 @@ async page => {
 
   // ---- M1: inverse logo ----
   // YOOtheme's header-logo markup (both images present, the inverse one with .uk-logo-inverse),
-  // injected so the shared sandbox's theme config is never changed.
+  // injected so the site's theme config is never changed.
   const logo = p => p.evaluate(() => {
     let a = document.getElementById('e2e-logo');
     if (!a) {

@@ -1,15 +1,16 @@
 <?php
 
-// e2e fixtures, run with `wp eval-file` inside the sandbox (no declare(strict_types): eval-file
+// e2e fixtures, run with `wp eval-file` inside the lab (no declare(strict_types): eval-file
 // rejects it). First argument:
 //   reset     - remove state and files; (re)create the toggle test page
 //   synthetic - reset, then capture a small synthetic alternate sheet through SheetStore
 //   lowcontrast - synthetic, plus two text colours that are unreadable on its dark page
 //   darkimages - synthetic, plus image/panel elements with a dark image (generated JPEG/SVG files)
 //   header    - synthetic, plus the native header option: Navbar End (desktop) and Navbar End (mobile)
+//   everything - darkimages and header in one, for faults.py and works.py
 //   lightweight - synthetic on top of the site's real main sheet, as a captured style is: the diff
 //               must transfer less than the full sheet, which a few-rule sheet never does
-//   cleanup   - remove state, files and the toggle test page (leaves the sandbox as found)
+//   cleanup   - remove state, files and the toggle test page (leaves the site as found)
 //
 // The synthetic sheet is not YOOtheme code: a YOOtheme-style header plus a few known colours the
 // browser checks assert on. Pixel fidelity of real styles was measured in ../../spike/.
@@ -50,7 +51,7 @@ if ($mode !== 'cleanup') {
     $layout = $node('layout', [], [$node('section', ['style' => 'default'], [$node('row', [], [$node('column', [], [
         $node('darkmode_toggle', ['variant' => 'icon', 'id' => 'e2e-icon']),
         $node('darkmode_toggle', ['variant' => 'segmented', 'show_labels' => true, 'id' => 'e2e-segmented', 'label_light' => 'Claro']),
-        ...($mode === 'darkimages' ? darkImageNodes($node, $imageDir, 'wp-content/uploads/darkmode-e2e') : []),
+        ...(in_array($mode, ['darkimages', 'everything'], true) ? darkImageNodes($node, $imageDir, 'wp-content/uploads/darkmode-e2e') : []),
     ])])])]);
     $id = wp_insert_post([
         'post_type' => 'page',
@@ -65,7 +66,7 @@ if ($mode !== 'cleanup') {
     }
 }
 
-if (in_array($mode, ['synthetic', 'lowcontrast', 'darkimages', 'header', 'lightweight'], true)) {
+if (in_array($mode, ['synthetic', 'lowcontrast', 'darkimages', 'header', 'everything', 'lightweight'], true)) {
     $src = sys_get_temp_dir() . '/darkmode-e2e-' . bin2hex(random_bytes(4));
     mkdir($src);
     file_put_contents(
@@ -88,7 +89,7 @@ if (in_array($mode, ['synthetic', 'lowcontrast', 'darkimages', 'header', 'lightw
 $config = json_decode((string) get_theme_mod('config', '{}'), true) ?: [];
 $before = $config;
 unset($config['header']['darkmode_toggle'], $config['header']['darkmode_toggle_no_auto'], $config['mobile']['header']['darkmode_toggle']);
-if ($mode === 'header') {
+if ($mode === 'header' || $mode === 'everything') {
     $config['header']['darkmode_toggle'] = 'navbar:end';
     $config['mobile']['header']['darkmode_toggle'] = 'navbar-mobile:end';
 }

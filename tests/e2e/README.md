@@ -1,92 +1,40 @@
 # e2e checks
 
-The browser checks run with `playwright-cli run-code` against the local sandbox
-(`../page-builder/sandbox`): WordPress on http://localhost:8080 and Joomla on http://localhost:8090.
-The checks:
-- headless, in their own session `darkmode-e2e`;
-- scoped to this repository by `.playwright/`.
-
-`run.sh` resets the plugin's state before the run. At the end it also removes the toggle test page, so
-the shared sandbox is left clean.
+`run.sh` drives a browser with `playwright-cli run-code` through this repository's own lab, in its own session `darkmode-e2e`
+(`.playwright/` keeps it apart from other projects). It installs the plugin, resets its state before each suite, and removes
+state, files and the test page at the end.
 
 ```bash
-# 0. Dev dependencies (axe-core, pinned in package-lock.json; .npmrc refuses releases < 7 days old).
-npm ci
-
-# 1. Build the plugin, copy it into the sandbox, and activate it.
-bin/build.sh all 0.8.0
-cid=$(docker compose -p yootheme-lab -f ../page-builder/sandbox/docker-compose.yml ps -q wordpress)
-docker cp dist/wordpress/yoolab-dark-mode-for-yootheme-pro "$cid":/var/www/html/wp-content/plugins/yoolab-dark-mode-for-yootheme-pro
-docker exec "$cid" chown -R www-data:www-data /var/www/html/wp-content/plugins/yoolab-dark-mode-for-yootheme-pro
-docker compose -p yootheme-lab -f ../page-builder/sandbox/docker-compose.yml --profile tools \
-  run --rm -T wp-cli wp plugin activate yoolab-dark-mode-for-yootheme-pro
-
-# Joomla: copy dist/joomla/darkmode to plugins/system/darkmode, then
-#   php cli/joomla.php extension:discover && php cli/joomla.php extension:discover:install --eid=<id>
-# and enable it (the plugin order does not matter).
-
-# 2. Run the checks. Fixtures are loaded by the script.
-tests/e2e/run.sh [wordpress|joomla|all]
+npm ci                       # axe-core, pinned in package-lock.json
+tests/e2e/lab/setup.sh       # once: WordPress :8960, Joomla 6 :8961, Joomla 5.4 :8962, on PHP 8.4 with YOOtheme Pro
+tests/e2e/run.sh [wordpress|joomla|joomla54|all]
+tests/e2e/lab/compose.sh down -v   # removes the lab
 ```
 
-**A WordPress of its own (:8081):** when the shared sandbox on :8080 is busy, `compose.wp-alt.yml`
-starts a second WordPress with separate volumes (project `darkmode-wp`) and `run.sh` targets it
-through environment variables:
-
-```bash
-C=(docker compose -p darkmode-wp -f ../page-builder/sandbox/docker-compose.yml -f tests/e2e/compose.wp-alt.yml)
-"${C[@]}" up -d wp-db wordpress
-"${C[@]}" --profile tools run --rm -T wp-cli wp core install --url=http://localhost:8081 \
-  --title="Dark Mode e2e" --admin_user=admin --admin_password=yootheme-local-123 \
-  --admin_email=admin@example.test --skip-email
-"${C[@]}" --profile tools run --rm -T wp-cli wp theme install /pkg/yootheme_wp.zip --force --activate
-"${C[@]}" --profile tools run --rm -T wp-cli wp rewrite structure '/%postname%/' --hard
-# copy dist/wordpress/yoolab-dark-mode-for-yootheme-pro into wp-content/plugins and activate it, then:
-DARKMODE_E2E_WP_PROJECT=darkmode-wp DARKMODE_E2E_WP_URL=http://localhost:8081 \
-  DARKMODE_E2E_WP_FILES=tests/e2e/compose.wp-alt.yml tests/e2e/run.sh wordpress
-```
-
-**Joomla 5.4 on PHP 8.3 (:8093):** the oldest Joomla and PHP the plugin supports.
-`compose.joomla54.yml` runs `joomla:5.4.12-php8.3-apache` with separate volumes (project
-`darkmode-j54`) and YOOtheme Pro 5.0.58:
-
-```bash
-C=(docker compose -p darkmode-j54 -f ../page-builder/sandbox/docker-compose.yml -f tests/e2e/compose.joomla54.yml)
-"${C[@]}" up -d joomla-db joomla
-docker exec -u www-data darkmode-j54-joomla-1 cp /pkg/yootheme_j.zip tmp/yootheme_j.zip
-docker exec -u www-data darkmode-j54-joomla-1 php cli/joomla.php extension:install --path=tmp/yootheme_j.zip
-# SQL, as page-builder/sandbox/setup.sh: make the YOOtheme style the default (home = 1) and give it a
-# title; disable the plugins System - Joomla Statistics and System - Guided Tours (their banners cover the
-# admin on a fresh site); copy templates/yootheme/css/theme.css to theme.<style id>.css (what YOOtheme
-# serves until the style is first saved in the customizer).
-# If the plugin install fails with 'Attempted to load class "YOOtheme"', delete
-# administrator/cache/autoload_psr4.php and install again. Then enable the plugin, and:
-DARKMODE_E2E_JOOMLA_PROJECT=darkmode-j54 DARKMODE_E2E_JOOMLA_URL=http://localhost:8093 \
-  DARKMODE_E2E_JOOMLA_FILES=tests/e2e/compose.joomla54.yml tests/e2e/run.sh joomla
-```
-
-Unit tests on PHP 8.3: `bin/test-floor.sh` (it needs a PHP 8.3 binary and Composer; the CI job
-"Unit tests on the PHP 8.3 floor" runs it).
-
-`DARKMODE_E2E_HEADED=1` shows the browser window. On a freshly installed site the first run can time
-out on the first login or the first customizer load; run it again.
+- YOOtheme Pro is commercial: `lab/compose.sh` looks for its zips in the nearest `yootheme/` folder above the repository, or in
+  `YOOTHEME_ZIPS`.
+- `DARKMODE_E2E_HEADED=1` shows the browser window. `PLAYWRIGHT_CLI` takes another program with the same commands, for
+  Firefox and WebKit.
+- On a fresh lab the first opening of the customizer can time out; run it again.
+- `faults.py` breaks the installed copy, file by file and function by function, and checks what visitors and the
+  administrator still see. `upgrade.sh` installs the last release, updates it and lets the CMS install a later one.
 
 ## What runs
 
 1. `fixtures.php reset`: no state, plus a test page `darkmode-e2e-toggle` holding both toggle variants.
-2. `admin.e2e.js` (10 checks), which uses the real admin screen and captures the sandbox's current
+2. `admin.e2e.js` (10 checks), which uses the real admin screen and captures the site's current
    style:
    - before any capture, the toggle is not rendered;
    - empty state;
    - a POST without a nonce is refused;
    - capture, and the "still the captured one" warning;
    - the alternate link appears on the front end;
-   - the captured copy of the sandbox's real sheet has no relative `url()` left, and one of its fonts
+   - the captured copy of the site's real sheet has no relative `url()` left, and one of its fonts
      loads (the copy is served from another directory than YOOtheme's);
    - remove, after which the front end is inert.
 3. `fixtures.php synthetic`, which captures a small synthetic alternate sheet through `SheetStore`,
-   so the active style of the shared sandbox is never changed.
-4. `front.e2e.js` (30 checks), each in a fresh browser context:
+   so the active style of the site is never changed.
+4. `front.e2e.js` (32 checks), each in a fresh browser context:
    - auto with OS light and with OS dark;
    - live OS switch, and the `darkmode:change` detail;
    - an explicit choice overrides the OS and survives a reload;
@@ -106,7 +54,7 @@ out on the first login or the first customizer load; run it again.
    - **axe-core** (WCAG 2.x A/AA) on both toggles, in light and in dark. In dark, `color-contrast`
      is off because the synthetic sheet only swaps a few colours;
    - inverse logo, in light, dark, and no JavaScript with OS dark. The test injects YOOtheme's
-     header-logo markup instead of changing the sandbox's logo settings.
+     header-logo markup instead of changing the site's logo settings.
 5. `builder.e2e.js` (8 checks), in the real YOOtheme customizer, in its own tab:
    - the customizer preview carries none of the scheme-switching head tags;
    - the element library lists "Color Scheme Toggle" with its icon;
@@ -174,12 +122,12 @@ out on the first login or the first customizer load; run it again.
       with the DOM already switched.
     Every other fixture mode removes the header option again.
 
-WordPress total: 110 checks.
+WordPress total: 113 checks.
 
 Browser contexts in `front`, `lightweight`, `darkimages` and `header` use reduced motion, so a
 switch applies synchronously and the checks can read the result right after a click.
 
-### Joomla (120 checks)
+### Joomla (123 checks)
 
 - `joomla-fixtures.php`: plain PHP with prepared `mysqli` inside the container. It uses the site's
   default YOOtheme style and a test article holding both toggles.
@@ -192,7 +140,7 @@ switch applies synchronously and the checks can read the result right after a cl
   - the alternate link appears on the front end;
   - the captured copy has no relative `url()` left, and one of its fonts loads;
   - remove, after which the front end is inert.
-- `front.e2e.js` (30 checks), `builder.e2e.js` (8 checks) and `lightweight.e2e.js` (12 checks): the
+- `front.e2e.js` (32 checks), `builder.e2e.js` (8 checks) and `lightweight.e2e.js` (12 checks): the
   same files as on WordPress, with the URLs, the template style and the extension id filled in by
   `run.sh`.
 - `joomla-fixtures.php multistyle` adds a second YOOtheme style (a copy of the default one, with its
@@ -238,5 +186,4 @@ switch applies synchronously and the checks can read the result right after a cl
   An inverse-section page (Default, Muted, Primary, Secondary) gave 0.26 %, all in the Secondary
   section: in lightweight mode its text, links and primary button stay white instead of the dark
   style's accent. This is the documented lightweight limit; see the spec.
-- **Firefox** and **Safari**: only Chromium runs here.
 - **"No flash":** it is checked through the DOM state at `<body>` insertion, not through paint timing.
