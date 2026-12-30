@@ -22,8 +22,8 @@ async main => {
 
   const probe = p => p.evaluate(() => ({
     scheme: document.documentElement.getAttribute('data-color-scheme'),
-    base: document.getElementById('darkmode-base')?.media,
-    alt: document.getElementById('darkmode-alt')?.media,
+    base: (l => l && (l.sheet?.media.mediaText || l.media))(document.getElementById('darkmode-base')),
+    alt: (l => l && (l.sheet?.media.mediaText || l.media))(document.getElementById('darkmode-alt')),
     bg: getComputedStyle(document.documentElement).backgroundColor,
   }));
 

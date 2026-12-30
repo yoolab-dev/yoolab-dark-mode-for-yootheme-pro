@@ -65,7 +65,11 @@
   function turn(link, on, first) {
     /* Only the first paint: a sheet already loaded (link.sheet) or already matching needs no hold. */
     if (on && first && !link.sheet && link.media && link.media !== 'all' && window.matchMedia && !window.matchMedia(link.media).matches) hold(link);
-    link.media = on ? 'all' : 'not all';
+    /* Safari loads a sheet again when its link's media changes, and the page has no styles meanwhile: change
+     * the loaded sheet itself. */
+    var media = on ? 'all' : 'not all';
+    if (link.sheet && link.sheet.media) link.sheet.media.mediaText = media;
+    else link.media = media;
   }
 
   function apply(p, first) {

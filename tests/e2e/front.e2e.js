@@ -11,8 +11,8 @@ async page => {
     scheme: document.documentElement.getAttribute('data-color-scheme'),
     pref: document.documentElement.getAttribute('data-color-scheme-pref'),
     colorScheme: document.documentElement.style.colorScheme,
-    base: document.getElementById('darkmode-base')?.media,
-    alt: document.getElementById('darkmode-alt')?.media,
+    base: (l => l && (l.sheet?.media.mediaText || l.media))(document.getElementById('darkmode-base')),
+    alt: (l => l && (l.sheet?.media.mediaText || l.media))(document.getElementById('darkmode-alt')),
     bg: getComputedStyle(document.documentElement).backgroundColor,
   }));
 
@@ -67,7 +67,7 @@ async page => {
         obs.disconnect();
         window.__atBody = {
           scheme: document.documentElement.getAttribute('data-color-scheme'),
-          alt: document.getElementById('darkmode-alt')?.media,
+          alt: (l => l && (l.sheet?.media.mediaText || l.media))(document.getElementById('darkmode-alt')),
         };
       }).observe(document, { childList: true, subtree: true });
     });
@@ -100,7 +100,7 @@ async page => {
       await ctx.route(/\/darkmode\/theme\.\d+\.alt[^/]*\.css/, route => route.fulfill({ status: 404, contentType: 'text/html', body: 'Not found' }));
       if (saved) await p.addInitScript(() => window.localStorage.setItem('darkmode', 'dark'));
       await p.goto(base + '/', { waitUntil: 'load' });
-      await p.waitForFunction(() => document.getElementById('darkmode-base').media === 'all', null, { timeout: 5000 }).catch(() => {});
+      await p.waitForFunction(() => (l => (l.sheet?.media.mediaText || l.media) === 'all')(document.getElementById('darkmode-base')), null, { timeout: 5000 }).catch(() => {});
       const s = await probe(p);
       const margin = await p.evaluate(() => getComputedStyle(document.body).margin);
       check(`missing alternate sheet (OS ${os}, saved ${saved}): main sheet shown`, s.scheme === 'light' && s.base === 'all' && s.bg !== DARK && margin === '0px', JSON.stringify({ s, margin }));

@@ -83,6 +83,7 @@ Delete the older copy only while the new one is active: an inactive plugin does 
 * Added: a suggested text for your privacy policy.
 * Added (copy from GitHub): the Plugins screen shows new releases.
 * Changed: a fault in the plugin never takes a page down; the page keeps its main style.
+* Fixed: in Safari the page no longer blinks without styles when the scheme switches.
 * Fixed: the toggle's labels follow the language of the page.
 * Fixed: dates are shown in your site's own format and time zone.
 
