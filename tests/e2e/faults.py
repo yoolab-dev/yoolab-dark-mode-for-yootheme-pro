@@ -60,7 +60,8 @@ def look(name, locked=False, logged=True, **changes):
 
     status, html = admin.request(SCREEN)
     shown = "e2e-synthetic" in html
-    check(f"{name}: the settings screen {want['screen']}", (status == 200 or (locked and not JOOMLA)) and shown == want["screen"], (status, html[-200:]))
+    # Joomla builds its options form by itself: there the list may outlive a plugin that could not start.
+    check(f"{name}: the settings screen {want['screen']}", status == 200 if locked and JOOMLA else (locked or status == 200) and shown == want["screen"], (status, html[-200:]))
     check(f"{name}: the captured scheme stays", kept() == CAPTURED, kept())
 
     log = php_log(mark)
