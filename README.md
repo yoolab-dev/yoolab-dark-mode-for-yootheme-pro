@@ -165,8 +165,8 @@ composer check              # pint --test, phpstan level 10 (PHP 8.4 syntax), pe
 bin/build.sh all 0.12.0      # dist/: both zips, their update files and SBOMs, SHA256SUMS; attach all of it to every
                             # release; reproducible: same commit, same bytes
 tests/e2e/lab/setup.sh      # once: WordPress, Joomla 6 and Joomla 5.4 with YOOtheme Pro (commercial, so never in CI)
-tests/e2e/run.sh            # in the browser and the builder, on the three sites, see tests/e2e/README.md
-tests/e2e/faults.py wordpress       # the plugin broken in every way (also joomla, joomla54)
+tests/e2e/run.sh            # in the browser and the builder, on the three sites at once, see tests/e2e/README.md
+python3 tests/e2e/faults.py all     # the plugin broken in every way (or one site: wordpress, joomla, joomla54)
 VERSION=0.12.0 tests/e2e/upgrade.sh # over the last release, then an update offered and installed by the CMS
 ```
 

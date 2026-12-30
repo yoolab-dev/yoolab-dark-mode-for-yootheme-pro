@@ -1,8 +1,8 @@
 # e2e checks
 
-`run.sh` drives a browser with `playwright-cli run-code` through this repository's own lab, in its own session `darkmode-e2e`
-(`.playwright/` keeps it apart from other projects). It installs the plugin, resets its state before each suite, and removes
-state, files and the test page at the end.
+`run.sh` drives a browser with `playwright-cli run-code` through this repository's own lab, the three sites at the same time,
+each in its own session `darkmode-e2e-<site>` (`.playwright/` keeps them apart from other projects). It installs the plugin,
+resets its state before each suite, and removes state, files and the test page at the end.
 
 ```bash
 npm ci                       # axe-core, pinned in package-lock.json

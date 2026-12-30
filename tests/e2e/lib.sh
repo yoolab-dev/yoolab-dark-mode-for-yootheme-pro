@@ -3,6 +3,7 @@
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 slug=yoolab-dark-mode-for-yootheme-pro
+lab=darkmode-hardening-lab # the containers are named after it
 declare -A base=([wordpress]=http://localhost:8960 [joomla]=http://localhost:8961 [joomla54]=http://localhost:8962)
 declare -A database=([wordpress]=wordpress [joomla]=joomla6 [joomla54]=joomla54)
 declare -A folder=([wordpress]="wp-content/plugins/$slug" [joomla]=plugins/system/darkmode [joomla54]=plugins/system/darkmode)
@@ -10,7 +11,7 @@ failed=0
 passed=0
 
 compose() { "$here/lab/compose.sh" "$@"; }
-wp() { compose run --rm -T wp-cli wp "$@" 2>/dev/null; }
+wp() { compose exec -T wp-cli wp "$@" 2>/dev/null; }
 prefix() { if [[ "$1" == wordpress ]]; then echo wp_; else compose exec -T "$1" php -r 'include "configuration.php"; echo (new JConfig)->dbprefix;'; fi; }
 sql() { # <site> [statement]: the statement, or stdin; #__ is the site's prefix
     local statement="${2-}"
@@ -44,5 +45,44 @@ switch() { # <site> <on|off>; Joomla in the database, because 5.4 has no extensi
         sql "$1" "UPDATE #__extensions SET enabled = $([[ $2 == on ]] && echo 1 || echo 0) WHERE element = 'darkmode' AND folder = 'system'"
     fi
 }
-log_since() { compose logs --since "$2" "$1" 2>&1; } # <site> <time>: the web server's and PHP's log
-now() { date -u +%FT%TZ; }
+side_by_side() { # <script> <site...>: the script for each site, all at the same time; the output comes site by site
+    local script="$1" site out status=0 children
+    local -A jobs=()
+    shift
+    out="$(mktemp -d)"
+    # Each suite cleans up after itself, so whoever stops this one stops those too.
+    # shellcheck disable=SC2064 # the folder is known now
+    trap "rm -rf '${out:?}'" EXIT
+    trap 'mapfile -t children < <(pgrep -P "$(IFS=,; echo "${jobs[*]}")"); kill "${jobs[@]}" "${children[@]}" 2>/dev/null; wait; exit 1' INT TERM
+    for site in "$@"; do
+        BUILT=1 "$script" "$site" >"$out/$site" 2>&1 &
+        jobs[$site]=$!
+    done
+    for site in "$@"; do
+        wait "${jobs[$site]}" || status=1
+        cat "$out/$site"
+    done
+    rm -rf "${out:?}"
+    trap - EXIT INT TERM
+    return "$status"
+}
+log_mark() { # <site>: writes a line of its own into the site's log, and prints it
+    local line="e2e-$EPOCHSECONDS-$RANDOM$RANDOM$RANDOM"
+    # shellcheck disable=SC2016 # sh expands it
+    docker exec "$lab-$1-1" sh -c 'echo "$1" >/proc/1/fd/2' sh "$line"
+    echo "$line"
+}
+log_since() { # <site> <that line>: what the web server and PHP logged after it. Docker collects the output with a delay: a second line, written now, shows that nothing is missing
+    local end from="${2#e2e-}" text
+    end="$(log_mark "$1")"
+    for _ in $(seq 200); do
+        if text="$(docker logs --since "${from%%-*}" "$lab-$1-1" 2>&1 | awk -v from="$2" -v to="$end" \
+            'index($0, to) { end = 1 } start && !end { print } index($0, from) { start = 1 } END { exit !(start && end) }')"; then
+            echo "$text"
+            return
+        fi
+        sleep 0.05
+    done
+    echo "FAIL $1: the log does not show the lines written into it" >&2
+    return 1
+}

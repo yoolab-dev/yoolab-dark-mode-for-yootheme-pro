@@ -3,16 +3,22 @@
 halfway does, and some of its functions throw. Every time: visitors get the page, at worst in its main style alone; pages can
 be saved and keep their toggles and dark images; the captured scheme stays. All of it is undone again, also when the script stops.
 
-Usage: python3 tests/e2e/faults.py <wordpress|joomla|joomla54>
+Usage: python3 tests/e2e/faults.py <wordpress|joomla|joomla54|all>   (all: at the same time)
   Installs dist/'s zip of VERSION (default 0.0.0-dev) first.
 """
 
 import json
 import re
 import signal
+import subprocess
 import sys
 import time
 from pathlib import Path
+
+if sys.argv[1:2] == ["all"]:
+    sites = [subprocess.Popen([sys.executable, __file__, target, *sys.argv[2:]]) for target in ("wordpress", "joomla", "joomla54")]
+    signal.signal(signal.SIGTERM, lambda *_: [one.terminate() for one in sites])
+    sys.exit(max(abs(one.wait()) for one in sites))
 
 sys.path.insert(0, str(Path(__file__).parent))
 import site_under_test as site  # noqa: E402
@@ -25,8 +31,7 @@ OFF = {"head": False, "toggles": 0}  # a dark image's address does nothing witho
 
 def look(name, locked=False, logged=True, **changes):
     """What visitors and the administrator see; changes: what is missing after this fault (see ALL)."""
-    print(f"{site.passed} passed, {site.failed} failed; next: {name}", file=sys.stderr, flush=True)
-    time.sleep(3)  # OPcache looks at files again every 2 s
+    print(f"{TARGET}: {site.passed} passed, {site.failed} failed; next: {name}", file=sys.stderr, flush=True)
     mark = log_mark()
     want = {**ALL, **({**OFF, "images": 0, "panel": False, "fields": False, "screen": False} if locked else {}), **changes}
 
@@ -118,8 +123,8 @@ FAULTS = (  # file, function, what is missing
         (ADAPTER + "Privacy.php", "suggest", {}),
     )),
 )
-signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))  # so that a stopped run repairs the site too
 try:
+    site.look_at_files(every_request=True)
     look("healthy", logged=False)
     for file, function, changes in FAULTS:
         inject(file, function)
@@ -142,6 +147,7 @@ try:
     look("repaired", logged=False)
 finally:
     repair()
+    site.look_at_files(every_request=False)
     fixture("cleanup")
 print(f"{TARGET} faults: {site.passed} passed, {site.failed} failed")
 sys.exit(1 if site.failed else 0)

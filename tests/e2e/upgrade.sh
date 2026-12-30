@@ -85,7 +85,7 @@ for site in $sites; do
     saved="$(setting "$site")"
     before="$(layouts "$site")"
 
-    since="$(now)"
+    since="$(log_mark "$site")"
     install_zip "$site" "$root/dist/$slug-$kind-$version.zip"
     sleep 3
     check "$site $version installed over it, still on" [ "$(installed "$site")" = "$version active" ]
@@ -114,7 +114,7 @@ PHP
         row="$(wp --user=admin eval 'require_once ABSPATH . "wp-admin/includes/admin.php"; set_current_screen("plugins"); $file = "yoolab-dark-mode-for-yootheme-pro/yoolab-dark-mode-for-yootheme-pro.php"; wp_plugin_update_row($file, get_plugins()[$file]);')"
         check "$site shows the notice on the plugins screen" grep -qE 'There is a new version of Yoolab Dark Mode' <<<"$row"
         compose exec -T wordpress sh -c "echo changed >> release-test/$slug-wordpress-$later.zip"
-        compose run --rm -T wp-cli wp plugin update "$slug" >"$work/out.txt" 2>&1 || true
+        compose exec -T wp-cli wp plugin update "$slug" >"$work/out.txt" 2>&1 || true
         check "$site refuses a zip that does not match" has "$(cat "$work/out.txt")" 'does not match the checksum'
         check "$site keeps $version then" [ "$(installed "$site")" = "$version active" ]
         publish "$site"
@@ -136,7 +136,8 @@ PHP
     check "$site layouts untouched by the update" [ "$(layouts "$site")" = "$before" ]
     check "$site does its work after the update" works "$site"
     check "$site captured scheme and page kept by the update" [ "$(setting "$site")" = "$saved" ]
-    errors="$(log_since "$site" "$since" | grep -E 'PHP (Fatal|Warning|Parse|Deprecated|Notice)|"event":"failed"' | grep -i darkmode || true)"
+    logged="$(log_since "$site" "$since")" # on its own: when it fails, the run stops here
+    errors="$(grep -E 'PHP (Fatal|Warning|Parse|Deprecated|Notice)|"event":"failed"' <<<"$logged" | grep -i darkmode || true)"
     check "$site no PHP errors from the plugin ${errors:0:600}" [ -z "$errors" ]
 done
 finish

@@ -2,20 +2,33 @@
 # The browser checks on Dark Mode's own lab (tests/e2e/lab: WordPress, Joomla 6 and Joomla 5.4 with YOOtheme Pro).
 # Start it once with tests/e2e/lab/setup.sh; axe-core needs `npm ci`. Builds the plugin and installs it first.
 #
-# Usage: tests/e2e/run.sh [wordpress|joomla|joomla54|all]   (default: all, one after the other)
+# Usage: tests/e2e/run.sh [wordpress|joomla|joomla54|all]   (default: all, at the same time; the output comes site by site)
 #   PLAYWRIGHT_CLI: another program with playwright-cli's commands, for Firefox and WebKit.
 #   DARKMODE_E2E_HEADED=1 opens the browser in a visible window.
 # Closes only its own browser session and removes its state, files and test pages. faults.py and upgrade.sh run on their own.
 set -euo pipefail
 target="${1:-all}"
 [[ "$target" =~ ^(wordpress|joomla|joomla54|all)$ ]] || { echo "e2e: unknown target '$target'" >&2; exit 2; }
-sites="$target"
-[[ "$target" != all ]] || sites="wordpress joomla joomla54"
 
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+# axe-core comes from this repository's own lockfile (npm ci); the browser checks inject it.
+axe="$root/node_modules/axe-core/axe.min.js"
+if [[ ! -f "$axe" ]]; then
+    echo "e2e: $axe missing, run: npm ci" >&2
+    exit 2
+fi
+# The nearest .playwright/ scopes the sessions to this repository (never shared with other projects).
+mkdir -p "$root/.playwright"
+cd "$root"
+
+[[ -n "${BUILT:-}" ]] || "$root/bin/build.sh" all 0.0.0-dev >/dev/null # the sites share dist/
+if [[ "$target" == all ]]; then
+    side_by_side "$here/run.sh" wordpress joomla joomla54
+    exit
+fi
 cli="${PLAYWRIGHT_CLI:-$HOME/.claude/node_modules/.bin/playwright-cli}"
-session="darkmode-e2e"
+session="darkmode-e2e-$target"
 work="$(mktemp -d)"
 
 # Prints what the fixture script reports. WordPress' runs through wp-cli, Joomla's is plain PHP with mysqli.
@@ -35,7 +48,7 @@ fixture() { # <site> <mode>
 cleanup() {
     rm -rf "${work:?}"
     (cd "$root" && "$cli" -s="$session" close >/dev/null 2>&1 || true)
-    for site in $sites; do fixture "$site" cleanup >/dev/null || true; done
+    fixture "$target" cleanup >/dev/null || true
 }
 trap cleanup EXIT
 
@@ -71,25 +84,12 @@ sed_value() {
     printf '%s' "${v//#/\\#}"
 }
 
-# axe-core comes from this repository's own lockfile (npm ci); the browser checks inject it.
-axe="$root/node_modules/axe-core/axe.min.js"
-if [[ ! -f "$axe" ]]; then
-    echo "e2e: $axe missing, run: npm ci" >&2
-    exit 2
-fi
-
-# The nearest .playwright/ scopes the session to this repository (never shared with other projects).
-mkdir -p "$root/.playwright"
-cd "$root"
 headed=()
 [[ "${DARKMODE_E2E_HEADED:-}" == 1 ]] && headed=(--headed)
 "$cli" -s="$session" open "${headed[@]}" about:blank >/dev/null
 
-"$root/bin/build.sh" all 0.0.0-dev >/dev/null
-for site in $sites; do
-    install_zip "$site" "$root/dist/$slug-$([[ $site == wordpress ]] && echo wordpress || echo joomla)-0.0.0-dev.zip"
-    switch "$site" on
-done
+install_zip "$target" "$root/dist/$slug-$([[ $target == wordpress ]] && echo wordpress || echo joomla)-0.0.0-dev.zip"
+switch "$target" on
 sleep 3 # OPcache looks at files again every 2 s
 
 # suite <checks.js> <site> <fixture mode or ->: loads the fixture, fills the addresses in and runs the checks.
@@ -104,17 +104,15 @@ suite() {
         -e "s#EXTENSION_ID#$(json_field "$info" extension_id)#"
 }
 
-for site in $sites; do
-    echo "##### $site"
-    if [[ "$site" == wordpress ]]; then suite admin.e2e.js "$site" reset; else suite admin-joomla.e2e.js "$site" reset; fi
-    suite front.e2e.js "$site" synthetic
-    suite builder.e2e.js "$site" -
-    suite lightweight.e2e.js "$site" lightweight
-    [[ "$site" == wordpress ]] || suite multistyle-joomla.e2e.js "$site" multistyle
-    suite customizer.e2e.js "$site" reset
-    suite generate.e2e.js "$site" reset
-    suite contrast.e2e.js "$site" lowcontrast
-    suite darkimages.e2e.js "$site" darkimages
-    suite header.e2e.js "$site" header
-done
+echo "##### $target"
+if [[ "$target" == wordpress ]]; then suite admin.e2e.js "$target" reset; else suite admin-joomla.e2e.js "$target" reset; fi
+suite front.e2e.js "$target" synthetic
+suite builder.e2e.js "$target" -
+suite lightweight.e2e.js "$target" lightweight
+[[ "$target" == wordpress ]] || suite multistyle-joomla.e2e.js "$target" multistyle
+suite customizer.e2e.js "$target" reset
+suite generate.e2e.js "$target" reset
+suite contrast.e2e.js "$target" lowcontrast
+suite darkimages.e2e.js "$target" darkimages
+suite header.e2e.js "$target" header
 exit "$failed"
