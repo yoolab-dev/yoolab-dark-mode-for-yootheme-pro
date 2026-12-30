@@ -62,12 +62,13 @@ final class DarkImages
             return $type;
         }
 
-        $type['fields'][self::FIELD] = [
+        $fields[self::FIELD] = [
             'label' => 'Dark Mode Image',
             'description' => 'Shown instead of the image while the dark scheme is active. Use the same aspect ratio.',
             'type' => 'image',
             'enable' => 'image',
         ];
+        $type['fields'] = $fields;
 
         return $type;
     }
@@ -87,7 +88,7 @@ final class DarkImages
             return $next($name, $parameters);
         }
 
-        self::$stack[] = self::frame($node);
+        self::$stack[] = Guard::run('image frame', static fn(): ?array => self::frame($node));
         try {
             return $next($name, $parameters);
         } finally {
@@ -136,24 +137,27 @@ final class DarkImages
      * @param array<string, mixed> $params
      * @param callable $next
      */
-    public static function handle($element, $params, $next): HtmlElement
+    public static function handle($element, $params, $next): mixed
     {
-        $dark = self::$rendering ? null : self::darkFor($element->attr('src'));
+        // The light image is YOOtheme's own work and never waits for ours: a fault costs the dark one only.
+        $dark = Guard::run('dark image', static fn(): ?string => self::$rendering ? null : self::darkFor($element->attr('src')));
         $light = $next($element, $params);
 
-        if ($dark === null) {
+        if ($dark === null || !$light instanceof HtmlElement) {
             return $light;
         }
 
-        // Re-enter the public pipeline for the dark image (a Middleware's $next is single-use).
-        self::$rendering = true;
-        try {
-            $darkElement = Event::emit('html.image|middleware', fn($el) => $el, $element->withAttr('src', $dark), $params);
-        } finally {
-            self::$rendering = false;
-        }
+        return Guard::run('dark image', static function () use ($element, $params, $light, $dark): HtmlElement {
+            // Re-enter the public pipeline for the dark image (a Middleware's $next is single-use).
+            self::$rendering = true;
+            try {
+                $darkElement = Event::emit('html.image|middleware', fn($el) => $el, $element->withAttr('src', $dark), $params);
+            } finally {
+                self::$rendering = false;
+            }
 
-        return self::annotate($light, $darkElement);
+            return $darkElement instanceof HtmlElement ? self::annotate($light, $darkElement) : $light;
+        }, $light);
     }
 
     /**
@@ -234,8 +238,7 @@ final class DarkImages
             return $node;
         }
 
-        // Not array_is_list(): Plugin Check reads it as the WordPress 6.5 polyfill and the floor is 6.4.
-        if ($node !== [] && array_keys($node) === range(0, count($node) - 1) && in_array('image', $node, true)) {
+        if (array_is_list($node) && in_array('image', $node, true)) {
             $out = [];
             foreach ($node as $item) {
                 $out[] = $item;

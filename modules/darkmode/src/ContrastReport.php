@@ -113,13 +113,12 @@ final class ContrastReport
         };
         $pageBg = self::colourOf($decl('html', 'background') ?? $decl('html', 'background-color')) ?? [255.0, 255.0, 255.0, 1.0];
         $baseText = self::over(self::colourOf($decl('html', 'color')) ?? [0.0, 0.0, 0.0, 1.0], $pageBg);
-        $background = fn(array $r): ?array => self::colourOf($r['decls']['background-color'] ?? $r['decls']['background'] ?? null);
 
         // Backgrounds of simple compounds (".uk-card-primary", ".uk-navbar-container:not(…)" -> stripped).
         /** @var array<string, Color> $surfaces */
         $surfaces = [];
         foreach ($plain as $r) {
-            $bg = $background($r);
+            $bg = self::background($r);
             if ($bg === null || $bg[3] == 0) {
                 continue;
             }
@@ -138,8 +137,7 @@ final class ContrastReport
             $known[] = [(string) $k, self::parts((string) $k)];
         }
         usort($known, fn(array $a, array $b): int => count($b[1]) <=> count($a[1]));
-        /** @param list<string> $chain */
-        $surfaceOf = function (array $chain) use ($known): ?string {
+        $surfaceOf = function (string ...$chain) use ($known): ?string {
             foreach ($chain as $c) {
                 $have = array_flip(self::parts($c));
                 foreach ($known as [$key, $need]) {
@@ -158,7 +156,7 @@ final class ContrastReport
 
         foreach ($all as $r) {
             $fg = self::colourOf($r['decls']['color'] ?? null);
-            $ownBg = $background($r);
+            $ownBg = self::background($r);
             if (self::unknownBackground($r['decls'])) {
                 continue;
             }
@@ -168,7 +166,7 @@ final class ContrastReport
                 }
                 if ($fg !== null && $ownBg !== null && $ownBg[3] > 0) {
                     // A translucent background shows the surface behind it: the context's, else the page's.
-                    $ctx = $surfaceOf(array_slice(self::compounds($s), 1));
+                    $ctx = $surfaceOf(...array_slice(self::compounds($s), 1));
                     if ($ownBg[3] < 1 && $ctx === null && preg_match(self::INVERSE, $s) === 1) {
                         continue;
                     }
@@ -176,7 +174,7 @@ final class ContrastReport
                     continue;
                 }
                 if ($fg !== null) {
-                    $ctx = $surfaceOf(self::compounds($s));
+                    $ctx = $surfaceOf(...self::compounds($s));
                     if ($ctx !== null) {
                         self::add($pairs, $seen, self::pair($s, $fg, $surfaces[$ctx], "on {$ctx}"));
                     } elseif (preg_match(self::INVERSE, $s) !== 1 && preg_match('/\bhtml\b/', $s) !== 1) {
@@ -193,7 +191,7 @@ final class ContrastReport
         $scoped = [];
         foreach ($plain as $r) {
             $fg = self::colourOf($r['decls']['color'] ?? null);
-            $bg = $background($r);
+            $bg = self::background($r);
             if ($fg === null || ($bg !== null && $bg[3] > 0) || self::unknownBackground($r['decls'])) {
                 continue;
             }
@@ -205,7 +203,7 @@ final class ContrastReport
                 if ($chain === []) {
                     continue;
                 }
-                $ctx = $surfaceOf($chain);
+                $ctx = $surfaceOf(...$chain);
                 if ($ctx !== null) {
                     $scoped[$ctx][$chain[0]] = true;
                 } elseif (preg_match(self::INVERSE, $s) !== 1 && preg_match('/^(?:html|body|\*)$/', $chain[0]) !== 1) {
@@ -215,14 +213,14 @@ final class ContrastReport
         }
         $containers = [];
         foreach ($plain as $r) {
-            $bg = $background($r);
+            $bg = self::background($r);
             if ($bg === null || $bg[3] == 0 || isset($r['decls']['color'])) {
                 continue;
             }
             foreach ($r['selectors'] as $s) {
                 if (preg_match(self::CONTAINER, self::compounds($s)[0] ?? '') === 1 && preg_match(self::INVERSE, $s) !== 1 && preg_match('/:(?:hover|focus|active)/', $s) !== 1) {
-                    $ctx = $surfaceOf(array_slice(self::compounds($s), 1));
-                    $containers[] = [$s, self::over($bg, $ctx !== null ? $surfaces[$ctx] : $pageBg), $surfaceOf(self::compounds($s))];
+                    $ctx = $surfaceOf(...array_slice(self::compounds($s), 1));
+                    $containers[] = [$s, self::over($bg, $ctx !== null ? $surfaces[$ctx] : $pageBg), $surfaceOf(...self::compounds($s))];
                 }
             }
         }
@@ -407,6 +405,15 @@ final class ContrastReport
         $bare = (string) preg_replace('/:not\([^)]*\)|::?[\w-]+(?:\([^)]*\))?/', '', self::unwrap($selector));
 
         return array_reverse(preg_split('/\s*[\s>+~]\s*/', $bare, -1, PREG_SPLIT_NO_EMPTY) ?: []);
+    }
+
+    /**
+     * @param Rule $r
+     * @return Color|null
+     */
+    private static function background(array $r): ?array
+    {
+        return self::colourOf($r['decls']['background-color'] ?? $r['decls']['background'] ?? null);
     }
 
     /** @return list<string> classes, ids, tags and attribute selectors of a compound */

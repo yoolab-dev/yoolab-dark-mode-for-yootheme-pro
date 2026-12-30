@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DarkMode\Wordpress;
 
+use DarkMode\Guard;
 use YOOtheme\Metadata;
 
 /**
@@ -21,6 +22,11 @@ final class HeadScript
     public function __construct(private readonly Metadata $metadata) {}
 
     public function print(): void
+    {
+        Guard::run('head script', $this->write(...));
+    }
+
+    private function write(): void
     {
         $script = $this->metadata->get(self::NAME);
         if ($script === null) {

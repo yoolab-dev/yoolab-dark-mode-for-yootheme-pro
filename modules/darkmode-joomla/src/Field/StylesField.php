@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace DarkMode\Joomla\Field;
 
 use DarkMode\ContrastView;
+use DarkMode\Guard;
 use DarkMode\InvalidSheet;
 use DarkMode\Joomla\Admin;
 use DarkMode\Joomla\JoomlaPlatform;
 use DarkMode\Scheme;
 use DarkMode\State;
+use DarkMode\Typed;
 use Joomla\CMS\Form\FormField;
+use Joomla\CMS\HTML\HTMLHelper;
+use Joomla\CMS\Language\Text;
 use Joomla\CMS\Uri\Uri;
 
 /**
@@ -25,6 +29,11 @@ final class StylesField extends FormField
 
     protected function getInput(): string
     {
+        return Guard::run('options field', $this->table(...), '<div class="alert alert-danger">The template styles could not be shown. The PHP error log has the reason; installing the plugin again usually repairs it.</div>');
+    }
+
+    private function table(): string
+    {
         $platform = new JoomlaPlatform();
         $store = $platform->store();
         $action = self::e(Uri::base() . 'index.php?option=com_ajax&plugin=darkmode&group=system&format=raw');
@@ -36,10 +45,10 @@ final class StylesField extends FormField
 
         $html = '<p>Quickest way: in the YOOtheme customizer of a template style, pick the alternate style (for example a dark style) in Style, then open <strong>Settings &gt; Dark Mode</strong> and click Capture. Nothing is saved as your site style.</p>'
             . '<p>Or from here: open the customizer, pick or design the alternate style and save it. Then click <strong>Capture</strong> here, and switch the customizer back to your main style and save it.</p>'
-            . '<table class="table" data-darkmode-styles><thead><tr><th scope="col">Template style</th><th scope="col">Status</th><th scope="col">Main style is</th><th scope="col"></th></tr></thead><tbody>';
+            . '<div class="table-responsive"><table class="table align-middle" data-darkmode-styles><thead><tr><th scope="col">Template style</th><th scope="col">Status</th><th scope="col">Main style is</th><th scope="col"></th></tr></thead><tbody>';
 
         // Contrast check, on demand (&darkmode_contrast=<style id>): a read-only report under the table.
-        $contrastId = (int) Uri::getInstance()->getVar('darkmode_contrast', 0);
+        $contrastId = Typed::int(Uri::getInstance()->getVar('darkmode_contrast', 0));
         $contrast = '';
 
         foreach ($styles as $id => $title) {
@@ -52,9 +61,9 @@ final class StylesField extends FormField
             $captured = $state && $store->has($state);
 
             $status = $captured && $state->isGenerated()
-                ? sprintf('%s scheme generated automatically on %s.', self::e(ucfirst($state->alt()->value)), self::e($state->capturedAt))
+                ? sprintf('%s scheme generated automatically on %s.', self::e(ucfirst($state->alt()->value)), self::e(self::date($state->capturedAt)))
                 : ($captured
-                ? sprintf('%s scheme captured%s on %s.', self::e(ucfirst($state->alt()->value)), $state->style !== '' ? ' from ' . self::e($state->style) : '', self::e($state->capturedAt))
+                ? sprintf('%s scheme captured%s on %s.', self::e(ucfirst($state->alt()->value)), $state->style !== '' ? ' from ' . self::e($state->style) : '', self::e(self::date($state->capturedAt)))
                 : 'No alternate scheme captured.');
             if ($captured && $baseHash !== null && $state->isSameAsBase($baseHash)) {
                 $status .= '<br><span class="text-warning">The main style is still the captured one: switch the customizer back and save.</span>';
@@ -125,7 +134,7 @@ final class StylesField extends FormField
             }
 
             $html .= sprintf(
-                '<tr data-style="%1$d"><th scope="row">%2$s <span class="text-muted">(id %1$d)</span></th><td>%3$s</td><td><select class="form-select form-select-sm" name="darkmode_base[%1$d]" aria-label="Main style scheme">%4$s</select></td><td>%5$s</td></tr>',
+                '<tr data-style="%1$d"><th scope="row">%2$s <span class="text-muted">(id %1$d)</span></th><td>%3$s</td><td><select class="form-select form-select-sm w-auto" name="darkmode_base[%1$d]" aria-label="Main style scheme">%4$s</select></td><td><div class="d-flex flex-wrap gap-2">%5$s</div></td></tr>',
                 $id,
                 self::e($title),
                 $status,
@@ -134,7 +143,13 @@ final class StylesField extends FormField
             );
         }
 
-        return $html . '</tbody></table>' . $contrast;
+        return $html . '</tbody></table></div>' . $contrast;
+    }
+
+    /** In the site's own time zone, language and format. */
+    private static function date(string $capturedAt): string
+    {
+        return strtotime($capturedAt) === false ? $capturedAt : Typed::string(HTMLHelper::_('date', $capturedAt, Text::_('DATE_FORMAT_LC2')));
     }
 
     private static function contrast(JoomlaPlatform $platform, State $state, string $title): string
@@ -162,3 +177,5 @@ final class StylesField extends FormField
         return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 }
+
+// end

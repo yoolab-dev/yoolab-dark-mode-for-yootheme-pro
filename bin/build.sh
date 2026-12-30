@@ -1,37 +1,59 @@
 #!/usr/bin/env bash
-# Builds installable packages into dist/: yoolab-dark-mode-for-yootheme-pro-wordpress-<version>.zip and
-# yoolab-dark-mode-for-yootheme-pro-joomla-<version>.zip, plus the Joomla update feed
-# yoolab-dark-mode-for-yootheme-pro-joomla-update.xml and its copy under the old name
-# darkmode-joomla-update.xml (see update_xml). Replaces the Starter Plugin's Taskfile (no go-task needed).
-# The WordPress zip installs into its wordpress.org slug folder (yoolab-dark-mode-for-yootheme-pro;
-# "darkmode" up to 0.9.0, "dark-mode-for-yootheme-pro" in 0.10.x); the Joomla one into
-# plugins/system/darkmode.
+# Builds installable packages into dist/: yoolab-dark-mode-for-yootheme-pro-<cms>-<version>.zip.
+# The WordPress zip installs into its slug folder, the Joomla one into plugins/system/darkmode.
 #
-# Usage: bin/build.sh [wordpress|joomla|all] [version]   (default: all, 0.0.0-dev)
+# Next to them, what a release needs (attach every file; the two update files never change their names, or installed
+# sites do not hear about it):
+#   <slug>-wordpress-update.json, yoolab-dark-mode-for-yootheme-pro-joomla-update.xml   what installed sites ask for a new version
+#   darkmode-joomla-update.xml                                       the same under the name Joomla sites up to 0.11.1 read
+#   <slug>-<cms>-<version>.cdx.json                                  SBOM: the list of what is inside (CycloneDX)
+#   SHA256SUMS
+#
+# Usage: bin/build.sh [wordpress|joomla|all|wordpress-org] [version]   (default: all, 0.0.0-dev; DIST: other output folder)
+#   wordpress-org: the WordPress package without the update checker, which WordPress.org forbids.
+#
+# Reproducible: dates and file times come from the last commit and entries are sorted, so the
+# same commit gives the same zip bytes.
 set -euo pipefail
 
-# Release file names start with the project slug (up to 0.11.1 they started with "darkmode-").
-name=yoolab-dark-mode-for-yootheme-pro
+# zip stores local time: pin the zone so every machine writes the same bytes.
+export TZ=UTC
+
+# Same file modes in the zips whatever the umask of the shell that builds.
+umask 022
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 target="${1:-all}"
 version="${2:-0.0.0-dev}"
-dist="$root/dist"
-severity=0 # of the vulnerability this version fixes: 0 none, 1 low, 2 medium, 3 high, 4 critical (Joomla's <security>)
+dist="${DIST:-$root/dist}"
+slug=yoolab-dark-mode-for-yootheme-pro
+repo="https://github.com/yoolab-dev/$slug"
+wp_tested="7.2" # newest WordPress the release was tested on
+severity=0      # of the vulnerability this version fixes: 0 none, 1 low, 2 medium, 3 high, 4 critical (Joomla's <security>)
+# File times come from the last commit (SOURCE_DATE_EPOCH convention): the same commit gives the
+# same bytes, and each release gets new times, so PHP's opcache (which compares mtimes) never keeps
+# running the previous version after an update. A tree with uncommitted changes uses "now".
+if epoch="$(git -C "$root" log -1 --format=%ct 2>/dev/null)" && [[ -z "$(git -C "$root" status --porcelain 2>/dev/null)" ]]; then
+    :
+else
+    epoch="$(date -u +%s)"
+fi
+epoch="${SOURCE_DATE_EPOCH:-$epoch}"
+date="$(date -u -d "@$epoch" +%Y-%m-%d)"
 
 if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
     echo "build: invalid version '$version'" >&2
     exit 2
 fi
 
-# stage <cms> <module-glob...>: copies the plugin files; the WordPress package also gets Composer's
-# runtime autoloader (the Joomla one has its own, build/joomla/autoload.php).
+header() { sed -n "s/^ \* $1: *//p" "$root/build/wordpress/$slug.php"; } # a WordPress plugin header
+
+# stage <package> <folder> <module...>: copies the plugin files. No Composer step: modules/darkmode/autoload.php loads the classes.
 stage() {
-    local cms="$1"
-    shift
-    local folder=darkmode
-    [[ "$cms" == wordpress ]] && folder=yoolab-dark-mode-for-yootheme-pro
-    local dir="$dist/$cms/$folder"
+    local package="$1" folder="$2"
+    local cms="${package%-org}"
+    shift 2
+    local dir="$dist/$package/$folder"
 
     rm -rf "$dir"
     mkdir -p "$dir/modules"
@@ -39,31 +61,30 @@ stage() {
         cp -R "$root/modules/$module" "$dir/modules/"
     done
     cp "$root/LICENSE" "$root/NOTICE" "$dir/"
-    # Entry files (may include folders, e.g. Joomla's services/ and src/), with placeholders filled.
+    # Entry files (Joomla: manifest, services/, src/), with placeholders filled.
     cp -R "$root/build/$cms/." "$dir/"
     while IFS= read -r -d '' file; do
-        sed -i -e "s/{{VERSION}}/$version/g" -e "s/{{DATE}}/$(date -u +%Y-%m-%d)/g" "$file"
+        sed -i -e "s/{{VERSION}}/$version/g" -e "s/{{DATE}}/$date/g" "$file"
     done < <(grep -rlZ '{{VERSION}}\|{{DATE}}' "$dir" --include='*.php' --include='*.xml' --include='*.txt' || true)
 
-    if [[ "$cms" == wordpress ]]; then
-        # No runtime dependencies: this only writes vendor/autoload.php for the plugin's classes.
-        # WordPress.org reviewers expect the composer.json that built vendor/ to ship with it.
-        cp "$root/composer.json" "$root/composer.lock" "$dir/"
-        (cd "$dir" && taskset -c 0-7 composer install --no-dev --no-plugins --no-scripts \
-            --optimize-autoloader --classmap-authoritative --no-interaction --quiet)
+    if [[ "$package" == wordpress-org ]]; then
+        rm "$dir/modules/darkmode-wordpress/src/Updates.php"
+        sed -i '/^ \* Update URI:/d' "$dir/$slug.php"
     fi
-    [[ "$cms" == joomla ]] && relabel_gpl "$dir"
-    [[ "$cms" == wordpress ]] && wordpress_guards "$dir"
 
-    (cd "$dist/$cms" && rm -f "$dist/$name-$cms-$version.zip" && zip -qr "$dist/$name-$cms-$version.zip" "$folder")
-    echo "build: $dist/$name-$cms-$version.zip"
+    if [[ "$cms" == joomla ]]; then relabel_gpl "$dir"; else wordpress_guards "$dir"; fi
+
+    local zip="$dist/$slug-$package-$version.zip"
+    rm -f "$zip"
+    find "$dir" -exec touch -h -d "@$epoch" {} +
+    (cd "$dist/$package" && find "$folder" -print | LC_ALL=C sort | zip -qX "$zip" -@)
+    echo "build: $zip"
 }
 
 # relabel_gpl <dir>: the Joomla package is distributed under GPL-2.0-or-later, because the Joomla
 # Extensions Directory lists GPL extensions only (error codes LC4, PH1, PH3/XM1). The source stays
 # MIT, which allows redistribution under the GPL. GPL text (LICENSE.txt, from build/joomla/) instead
-# of the MIT LICENSE, a GPL notice in every PHP file (the JED checks them all, vendor/ included, so
-# this package ships none), the manifest <license> tag, and a NOTICE that says so.
+# of the MIT LICENSE, a GPL notice in every PHP file (the JED checks them all), the manifest <license> tag, and a NOTICE that says so.
 relabel_gpl() {
     local dir="$1"
     local notice='/**\n * Yoolab Dark Mode for YOOtheme Pro\n *\n * @copyright (C) 2026 Yoolab\n * @license   GNU General Public License version 2 or later; see LICENSE.txt\n */'
@@ -99,27 +120,54 @@ relabel_gpl() {
 # wordpress_guards <dir>: the shared files guard direct access for both CMSs
 # (`if (!defined('ABSPATH')) { defined('_JEXEC') || exit; }`), a form the wordpress.org review tools do
 # not recognise. The WordPress package gets the plain `defined('ABSPATH') || exit;`. Every PHP file
-# that runs code when loaded (all but class files in src/ and Composer's vendor/) must then carry an
+# that runs code when loaded (all but class files in src/) must then carry an
 # ABSPATH guard, or uninstall.php's WP_UNINSTALL_PLUGIN one.
 wordpress_guards() {
     local dir="$1"
     while IFS= read -r -d '' file; do
         perl -0pi -e "s/if \(!defined\('ABSPATH'\)\) \{\n    defined\('_JEXEC'\) \|\| exit;\n\}/defined('ABSPATH') || exit;/" "$file"
-        grep -q '_JEXEC' "$file" && { echo "build: Joomla guard left in $file" >&2; exit 1; }
+        grep -q "defined('_JEXEC') || exit" "$file" && { echo "build: Joomla guard left in $file" >&2; exit 1; }
         grep -qE "^defined\('(ABSPATH|WP_UNINSTALL_PLUGIN)'\) \|\| exit(\(\))?;" "$file" \
             || { echo "build: no ABSPATH guard in $file" >&2; exit 1; }
-    done < <(find "$dir" \( -path "$dir/vendor" -o -path '*/src' \) -prune -o -name '*.php' -print0)
+    done < <(find "$dir" -path '*/src' -prune -o -name '*.php' -print0)
 }
 
-# update_xml: the Joomla update feed for this version (manifest <updateservers>). Attach it to the
-# GitHub release, so ".../releases/latest/download/<feed>" always names the
-# newest. Platform and PHP minimums match build/joomla/script.php (the installer also refuses Joomla
-# below 5.4.12 / 6.2.2, which the feed cannot express).
+# The WordPress update file, read by Updates.php.
+update_json() {
+    jq -n --arg version "$version" --arg sha256 "$(sha256sum "$dist/$slug-wordpress-$version.zip" | cut -d' ' -f1)" \
+        --arg requires "$(header 'Requires at least')" --arg php "$(header 'Requires PHP')" --arg tested "$wp_tested" \
+        '{version: $version, sha256: $sha256, requires: $requires, requires_php: $php, tested: $tested}' \
+        >"$dist/$slug-wordpress-update.json"
+    echo "build: $dist/$slug-wordpress-update.json"
+}
+
+# sbom <cms>: the runtime packages of composer.lock (none today: the plugin has no third-party code).
+sbom() {
+    local license=MIT
+    [[ "$1" == wordpress ]] || license=GPL-2.0-or-later # see relabel_gpl
+    jq --arg license "$license" --arg name "$slug-$1" --arg version "$version" --arg repo "$repo" \
+        --arg sha256 "$(sha256sum "$dist/$slug-$1-$version.zip" | cut -d' ' -f1)" --arg time "$(date -u -d "@$epoch" +%FT%TZ)" '
+        [.packages[] | {type: "library", "bom-ref": "pkg:composer/\(.name)@\(.version)", name, version,
+            purl: "pkg:composer/\(.name)@\(.version)", licenses: [(.license // [])[] | {license: {name: .}}]}] as $libraries
+        | {bomFormat: "CycloneDX", specVersion: "1.6", version: 1,
+            metadata: {timestamp: $time, component: {type: "application", "bom-ref": "plugin", name: $name, version: $version,
+                licenses: [{license: {id: $license}}], hashes: [{alg: "SHA-256", content: $sha256}],
+                externalReferences: [{type: "vcs", url: $repo}]}},
+            components: $libraries,
+            dependencies: [{ref: "plugin", dependsOn: [$libraries[]["bom-ref"]]}]}' \
+        "$root/composer.lock" >"$dist/$slug-$1-$version.cdx.json"
+    echo "build: $dist/$slug-$1-$version.cdx.json"
+}
+
+# update_xml: the feed the manifest's <updateservers> points to. Minimums match build/joomla/script.php,
+# the only guard for a zip installed by hand.
+# The last security release (bin/last-security-release.xml, if there was one) stays listed after this one: Joomla then marks
+# the update as a security fix for sites that skipped it, and still offers it to a site whose PHP is too old for this one.
 update_xml() {
-    local zip="$name-joomla-$version.zip"
+    local zip="$slug-joomla-$version.zip"
     local sha
     sha="$(sha512sum "$dist/$zip" | cut -d' ' -f1)"
-    cat >"$dist/$name-joomla-update.xml" <<XML
+    cat >"$dist/yoolab-dark-mode-for-yootheme-pro-joomla-update.xml" <<XML
 <?xml version="1.0" encoding="utf-8"?>
 <updates>
     <update>
@@ -130,40 +178,54 @@ update_xml() {
         <folder>system</folder>
         <client>site</client>
         <version>$version</version>
-        <infourl title="Release notes">https://github.com/yoolab-dev/yoolab-dark-mode-for-yootheme-pro/releases/tag/v$version</infourl>
+        <infourl title="Release notes">$repo/releases/tag/v$version</infourl>
         <downloads>
-            <downloadurl type="full" format="zip">https://github.com/yoolab-dev/yoolab-dark-mode-for-yootheme-pro/releases/download/v$version/$zip</downloadurl>
+            <downloadurl type="full" format="zip">$repo/releases/download/v$version/$zip</downloadurl>
         </downloads>
         <sha512>$sha</sha512>
         <targetplatform name="joomla" version="(5\.4|6\.\d)"/>
-        <php_minimum>8.3</php_minimum>
+        <php_minimum>$(header 'Requires PHP')</php_minimum>
         <security>$severity</security>
     </update>
 $(cat "$root/bin/last-security-release.xml" 2>/dev/null || true)
 </updates>
 XML
     # Sites installed up to 0.11.1 read the feed under its old name: attach this copy to every release.
-    cp "$dist/$name-joomla-update.xml" "$dist/darkmode-joomla-update.xml"
-    echo "build: $dist/$name-joomla-update.xml (+ copy darkmode-joomla-update.xml)"
+    cp "$dist/yoolab-dark-mode-for-yootheme-pro-joomla-update.xml" "$dist/darkmode-joomla-update.xml"
+    echo "build: $dist/yoolab-dark-mode-for-yootheme-pro-joomla-update.xml (+ copy darkmode-joomla-update.xml)"
 }
 
+wordpress() { # one command per line: in a list with && a failure inside a function would go unnoticed
+    stage wordpress "$slug" darkmode darkmode-wordpress
+    update_json
+    sbom wordpress
+}
+joomla() {
+    stage joomla darkmode darkmode darkmode-joomla
+    update_xml
+    sbom joomla
+}
+
+mkdir -p "$dist"
 case "$target" in
-    wordpress) stage wordpress darkmode darkmode-wordpress ;;
-    joomla)
-        stage joomla darkmode darkmode-joomla
-        update_xml
-        ;;
+    wordpress | joomla) "$target" ;;
     all)
-        stage wordpress darkmode darkmode-wordpress
-        stage joomla darkmode darkmode-joomla
-        update_xml
+        wordpress
+        joomla
+        ;;
+    wordpress-org) # for their form, never for a GitHub release: no checksums, no feed
+        stage wordpress-org "$slug" darkmode darkmode-wordpress
+        exit 0
         ;;
     *)
-        echo "build: unknown target '$target' (wordpress|joomla|all)" >&2
+        echo "build: unknown target '$target' (wordpress|joomla|all|wordpress-org)" >&2
         exit 2
         ;;
 esac
 
-# Checksums of this version's packages, for whoever downloads them.
-(cd "$dist" && sha256sum "$name"-*-"$version".zip >SHA256SUMS)
+# Checksums of this version's files, for whoever downloads them.
+files=()
+[[ "$target" == joomla ]] || files+=("$slug-wordpress-$version.zip" "$slug-wordpress-$version.cdx.json" "$slug-wordpress-update.json")
+[[ "$target" == wordpress ]] || files+=("$slug-joomla-$version.zip" "$slug-joomla-$version.cdx.json" yoolab-dark-mode-for-yootheme-pro-joomla-update.xml darkmode-joomla-update.xml)
+(cd "$dist" && sha256sum "${files[@]}" >SHA256SUMS)
 echo "build: $dist/SHA256SUMS"

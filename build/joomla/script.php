@@ -41,7 +41,7 @@ return new class () implements InstallerScriptInterface {
     }
 
     /**
-     * Refuses to install below the floor. The plugin's own code targets PHP 8.3 and
+     * Refuses to install below the floor. The plugin's own code targets PHP 8.4 and
      * would break every request with a parse error; this file keeps to syntax older PHP can read.
      */
     public function preflight(string $type, InstallerAdapter $adapter): bool
@@ -51,8 +51,8 @@ return new class () implements InstallerScriptInterface {
         }
 
         $problems = [];
-        if (PHP_VERSION_ID < 80300) {
-            $problems[] = 'PHP 8.3 or newer (this site runs ' . PHP_VERSION . ')';
+        if (PHP_VERSION_ID < 80400) {
+            $problems[] = 'PHP 8.4 or newer (this site runs ' . PHP_VERSION . ')';
         }
         // 5.4 is the oldest Joomla branch still supported; services/provider.php needs 5.3+.
         // The patch floors are the releases that fixed the critical 2026 core advisories

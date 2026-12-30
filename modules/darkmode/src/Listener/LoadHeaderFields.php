@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace DarkMode\Listener;
 
+use DarkMode\Guard;
 use DarkMode\HeaderToggle;
+use DarkMode\Typed;
 use YOOtheme\Config;
 
 /**
@@ -17,11 +19,16 @@ final class LoadHeaderFields
 
     public function handle(): void
     {
+        Guard::run('header fields', $this->load(...));
+    }
+
+    private function load(): void
+    {
         foreach (['header' => false, 'mobile' => true] as $section => $mobile) {
             $key = "customizer.panels.{$section}.fields";
             $fields = $this->config->get($key);
             if (is_array($fields)) {
-                $this->config->set($key, HeaderToggle::addFields($fields, $mobile));
+                $this->config->set($key, HeaderToggle::addFields(Typed::map($fields), $mobile));
             }
         }
     }

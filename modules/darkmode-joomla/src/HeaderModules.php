@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace DarkMode\Joomla;
 
 use DarkMode\Assets;
+use DarkMode\Guard;
 use DarkMode\HeaderToggle;
 use DarkMode\Platform;
 use DarkMode\Runtime;
+use DarkMode\Typed;
 use Joomla\CMS\Document\Document;
 use Joomla\CMS\Document\HtmlDocument;
 use YOOtheme\Config;
@@ -35,6 +37,11 @@ final class HeaderModules
      */
     public function handle($event): void
     {
+        Guard::run('header module', fn() => $this->add($event));
+    }
+
+    private function add(object $event): void
+    {
         // Same guard as YOOtheme's LoadModules: it only lays out modules for HTML pages.
         if ($this->config->get('app.isAdmin') || !$this->config->get('theme.active')
             || !$this->document instanceof HtmlDocument
@@ -47,7 +54,7 @@ final class HeaderModules
             $this->config->get('~theme.' . HeaderToggle::MOBILE),
         );
         $visible = HeaderToggle::visibility(
-            Runtime::activeState($this->platform, (int) $this->config->get('theme.id')) !== null,
+            Runtime::activeState($this->platform, Typed::int($this->config->get('theme.id'))) !== null,
             (bool) $this->config->get('app.isCustomizer'),
         );
         if ($placements === [] || $visible === null) {
@@ -55,6 +62,7 @@ final class HeaderModules
         }
 
         $modules = $event->getModules();
+        $modules = array_values(array_filter(is_array($modules) ? $modules : [], is_object(...)));
         $content = HeaderToggle::markup($this->config->get('~theme.' . HeaderToggle::NO_AUTO), $visible, $this->platform->locale());
 
         foreach ($placements as $i => [$position, $edge]) {
@@ -70,7 +78,7 @@ final class HeaderModules
                 'params' => json_encode(['layout' => 'blank']),
             ];
             $modules = HeaderToggle::insert(
-                array_values($modules),
+                $modules,
                 $module,
                 $edge,
                 static fn(object $m): bool => ($m->position ?? null) === $position,

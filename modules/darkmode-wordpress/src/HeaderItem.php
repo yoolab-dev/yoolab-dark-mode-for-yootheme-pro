@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace DarkMode\Wordpress;
 
 use DarkMode\Assets;
+use DarkMode\Guard;
 use DarkMode\HeaderToggle;
 use DarkMode\Platform;
 use DarkMode\Runtime;
+use DarkMode\Typed;
 use YOOtheme\Config;
 use YOOtheme\Metadata;
 use YOOtheme\Theme\Widgets\WidgetsListener;
@@ -36,7 +38,7 @@ final class HeaderItem
             return (bool) $active;
         }
 
-        return (bool) $active || ($this->placement((string) $sidebar) !== null && $this->live() !== null);
+        return (bool) $active || Guard::run('header position', fn(): bool => $this->placement((string) $sidebar) !== null && $this->live() !== null, false);
     }
 
     /**
@@ -47,7 +49,11 @@ final class HeaderItem
         if (!self::front()) {
             return;
         }
-        $sidebar = (string) $sidebar;
+        Guard::run('header item', fn() => $this->add((string) $sidebar));
+    }
+
+    private function add(string $sidebar): void
+    {
         $edge = $this->placement($sidebar);
         $visible = $this->live();
         // YOOtheme internals changed (class or property gone): show nothing rather than break the header.
@@ -98,7 +104,7 @@ final class HeaderItem
     private function live(): ?bool
     {
         return HeaderToggle::visibility(
-            Runtime::activeState($this->platform, (int) $this->config->get('theme.id')) !== null,
+            Runtime::activeState($this->platform, Typed::int($this->config->get('theme.id'))) !== null,
             (bool) $this->config->get('app.isCustomizer'),
         );
     }

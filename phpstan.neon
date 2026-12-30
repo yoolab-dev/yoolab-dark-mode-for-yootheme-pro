@@ -1,17 +1,21 @@
 parameters:
-    level: 8
-    # Analyse as the PHP 8.3 floor (composer.json "php": ">=8.3"): newer syntax or functions fail.
-    phpVersion: 80300
+    level: 10
+    phpVersion: 80400
+    dynamicConstantNames:
+        - JVERSION
     paths:
         - modules/darkmode/src
+        - modules/darkmode/autoload.php
         - modules/darkmode/bootstrap.php
         - modules/darkmode/elements/darkmode_toggle/element.php
-        - modules/darkmode-wordpress/src
-        - modules/darkmode-wordpress/bootstrap.php
-        - modules/darkmode-joomla/src
-        - modules/darkmode-joomla/bootstrap.php
-        - build/joomla/src
+        - modules/darkmode/elements/darkmode_toggle/templates
+        - modules/darkmode-wordpress
+        - modules/darkmode-joomla
+        - build/wordpress
+        - build/joomla/script.php
         - build/joomla/autoload.php
+        - build/joomla/services
+        - build/joomla/src
     stubFiles:
         - stubs/yootheme.stub
         - stubs/wordpress.stub

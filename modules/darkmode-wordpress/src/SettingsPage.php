@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace DarkMode\Wordpress;
 
 use DarkMode\ContrastView;
+use DarkMode\Guard;
 use DarkMode\InvalidSheet;
 use DarkMode\Platform;
 use DarkMode\Scheme;
 use DarkMode\State;
+use DarkMode\Typed;
 use YOOtheme\Config;
 
 /**
@@ -40,9 +42,9 @@ final class SettingsPage
     {
         $this->guard('yoolab_darkmode_capture');
 
-        $themeId = (int) $this->config->get('theme.id');
+        $themeId = Typed::int($this->config->get('theme.id'));
         $base = Scheme::fromInput(isset($_POST['base']) ? sanitize_key(wp_unslash($_POST['base'])) : null); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- guard() ran check_admin_referer() above
-        $style = (string) $this->config->get('~theme.style', '');
+        $style = Typed::string($this->config->get('~theme.style', ''));
 
         try {
             $state = $this->platform->store()->capture($themeId, $base, $style, new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
@@ -65,7 +67,7 @@ final class SettingsPage
     {
         $this->guard('yoolab_darkmode_generate');
 
-        $themeId = (int) $this->config->get('theme.id');
+        $themeId = Typed::int($this->config->get('theme.id'));
 
         try {
             $state = $this->platform->store()->generate($themeId, new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
@@ -88,7 +90,7 @@ final class SettingsPage
     {
         $this->guard('yoolab_darkmode_lightweight');
 
-        $themeId = (int) $this->config->get('theme.id');
+        $themeId = Typed::int($this->config->get('theme.id'));
         $state = $this->platform->state($themeId);
         $on = isset($_POST['mode']) && sanitize_key(wp_unslash($_POST['mode'])) === 'diff'; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- guard() ran check_admin_referer() above
         if (!$state) {
@@ -117,7 +119,7 @@ final class SettingsPage
     {
         $this->guard('yoolab_darkmode_remove');
 
-        $themeId = (int) $this->config->get('theme.id');
+        $themeId = Typed::int($this->config->get('theme.id'));
         $this->platform->store()->clear($themeId);
         $this->platform->clearState($themeId);
         WordpressPlatform::write('INFO', 'removed', ['theme_id' => $themeId]);
@@ -130,7 +132,33 @@ final class SettingsPage
             return;
         }
 
-        $themeId = (int) $this->config->get('theme.id');
+        // The whole page or one sentence: half a page would hide what is missing.
+        $page = Guard::run('settings page', function (): string {
+            $level = ob_get_level();
+            ob_start();
+            try {
+                $this->page();
+
+                return (string) ob_get_contents();
+            } finally {
+                while (ob_get_level() > $level) {
+                    ob_end_clean();
+                }
+            }
+        });
+        if ($page === null) {
+            echo '<div class="wrap"><h1>' . esc_html__('Dark Mode', 'yoolab-dark-mode-for-yootheme-pro') . '</h1>';
+            $this->notice('error', __('This page could not be shown. The PHP error log has the reason; installing the plugin again usually repairs it.', 'yoolab-dark-mode-for-yootheme-pro'));
+            echo '</div>';
+
+            return;
+        }
+        echo $page; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- page() escapes every value
+    }
+
+    private function page(): void
+    {
+        $themeId = Typed::int($this->config->get('theme.id'));
         $state = $this->platform->state($themeId);
         $store = $this->platform->store();
         $baseHash = $store->currentBaseHash($themeId);
@@ -139,7 +167,7 @@ final class SettingsPage
             $this->platform->saveState($state = $paired);
         }
         $notice = isset($_GET['darkmode']) ? sanitize_key(wp_unslash($_GET['darkmode'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- notice code after our own redirect, matched against a fixed list
-        $error = (string) get_transient($this->errorKey());
+        $error = Typed::string(get_transient($this->errorKey()));
         delete_transient($this->errorKey());
         $post = admin_url('admin-post.php');
 
@@ -167,7 +195,7 @@ final class SettingsPage
                 '<p>' . esc_html__('%1$s scheme captured from style %2$s on %3$s.', 'yoolab-dark-mode-for-yootheme-pro') . '</p>',
                 '<strong>' . esc_html(ucfirst($state->alt()->value)) . '</strong>',
                 '<code>' . esc_html($state->style) . '</code>',
-                esc_html($state->capturedAt),
+                esc_html(self::date($state->capturedAt)),
             );
 
             if ($baseHash !== null && $state->isSameAsBase($baseHash)) {
@@ -279,6 +307,14 @@ final class SettingsPage
             printf('<button class="button" name="mode" value="full">%s</button>', esc_html__('Use the full sheet', 'yoolab-dark-mode-for-yootheme-pro'));
         }
         echo '</form>';
+    }
+
+    /** In the site's own time zone, language and format. */
+    private static function date(string $capturedAt): string
+    {
+        $time = strtotime($capturedAt);
+
+        return $time === false ? $capturedAt : (string) wp_date(Typed::string(get_option('date_format')) . ' ' . Typed::string(get_option('time_format')), $time);
     }
 
     private function guard(string $action): void

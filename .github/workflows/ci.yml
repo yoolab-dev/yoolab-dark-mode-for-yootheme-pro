@@ -1,5 +1,5 @@
-# Static checks and unit tests. The browser e2e suite needs YOOtheme Pro (commercial) in a
-# WordPress/Joomla sandbox, so it runs locally only (tests/e2e/README.md).
+# Static checks, unit tests and the package build. The e2e suites (tests/e2e/) need YOOtheme Pro (commercial), so they
+# run locally only (tests/e2e/README.md).
 name: ci
 
 on:
@@ -27,7 +27,7 @@ jobs:
       - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: '8.4'
-          tools: composer:v2
+          tools: composer:2.11.4
           coverage: none
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -43,21 +43,7 @@ jobs:
       - name: Build both packages
         run: bin/build.sh all 0.0.0-ci
 
-  floor:
-    # Not a required check: the protect-main ruleset requires the job above by name.
-    name: Unit tests on the PHP 8.3 floor
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
-        with:
-          php-version: '8.3'
-          tools: composer:v2
-          coverage: none
-
-      - name: Unit tests with the test tools resolved for PHP 8.3 (lockfile untouched)
-        run: bin/test-floor.sh
+      # shellcheck ships with GitHub's ubuntu runner but not with act's image; locally run it directly.
+      - name: Shell scripts
+        if: ${{ !env.ACT }}
+        run: shellcheck bin/build.sh tests/e2e/*.sh tests/e2e/lab/*.sh

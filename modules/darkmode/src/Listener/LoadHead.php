@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace DarkMode\Listener;
 
 use DarkMode\Assets;
+use DarkMode\Guard;
 use DarkMode\HeadTags;
 use DarkMode\Platform;
 use DarkMode\Runtime;
+use DarkMode\Typed;
 use YOOtheme\Config;
 use YOOtheme\Metadata;
 
@@ -26,12 +28,18 @@ final class LoadHead
 
     public function handle(): void
     {
+        // After a fault the page keeps its main style, as without the plugin.
+        Guard::run('head', $this->load(...));
+    }
+
+    private function load(): void
+    {
         // The customizer previews the style being edited: never swap it there.
         if ($this->config->get('app.isCustomizer')) {
             return;
         }
 
-        $state = Runtime::activeState($this->platform, (int) $this->config->get('theme.id'));
+        $state = Runtime::activeState($this->platform, Typed::int($this->config->get('theme.id')));
         $theme = $this->metadata->get('style:theme');
         $store = $this->platform->store();
 

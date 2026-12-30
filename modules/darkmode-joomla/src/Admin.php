@@ -6,6 +6,7 @@ namespace DarkMode\Joomla;
 
 use DarkMode\InvalidSheet;
 use DarkMode\Scheme;
+use DarkMode\Typed;
 use Joomla\CMS\Factory;
 use Joomla\Database\DatabaseInterface;
 
@@ -37,7 +38,7 @@ final class Admin
 
         $styles = [];
         foreach ($db->setQuery($query)->loadObjectList() as $row) {
-            $styles[(int) $row->id] = (string) $row->title;
+            $styles[Typed::int($row->id)] = Typed::string($row->title);
         }
 
         return $styles;
@@ -56,7 +57,7 @@ final class Admin
                 $db->quoteName('element') . ' = ' . $db->quote('darkmode'),
             ]);
 
-        return (int) $db->setQuery($query)->loadResult();
+        return Typed::int($db->setQuery($query)->loadResult());
     }
 
     /**
