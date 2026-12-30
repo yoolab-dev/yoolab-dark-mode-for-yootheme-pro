@@ -25,7 +25,8 @@ function boots(string $cms, ?callable $damage = null): string
             require $argv[2] . '/modules/darkmode/autoload.php';
             echo json_encode([class_exists('DarkMode\Listener\LoadHead'), interface_exists('DarkMode\Platform'), class_exists('DarkMode\Missing'), class_exists('DarkModeOther\CssDiff')]);
         } catch (Throwable $e) {
-            echo $e::class;
+            // Joomla looks for our settings field by itself: a loader left behind would hand it a broken file.
+            echo $e::class . (spl_autoload_functions() ? ' and the loader stays' : '');
         }
         PHP;
     try {
