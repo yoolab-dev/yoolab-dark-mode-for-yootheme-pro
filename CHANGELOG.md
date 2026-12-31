@@ -15,6 +15,9 @@ All notable changes to this project are documented here. The format follows
   button in a toolbar, a field in a dark section) was measured against the background that element has elsewhere, and a
   see-through surface inside another surface was laid over the page. Both are now measured against what is really
   behind them, so some pairs leave the list and some new ones appear.
+- **Generate, a main style that sets the page background more than once:** the generated scheme now starts from the one
+  a browser uses, the last, as **Check contrast** already did. It started from the first, and missed a rule for the
+  page that came right after another one.
 
 ### Changed
 
