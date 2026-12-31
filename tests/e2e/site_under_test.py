@@ -17,12 +17,13 @@ import yt  # noqa: E402
 
 HERE = Path(__file__).parent
 TARGET = sys.argv[1]
-JOOMLA = TARGET != "wordpress"
+JOOMLA = not TARGET.startswith("wordpress")  # as in lib.sh: a name that starts with "wordpress" is a WordPress site
 VERSION = os.environ.get("VERSION", "0.0.0-dev")
 SLUG = "yoolab-dark-mode-for-yootheme-pro"
 PLUGIN = "plugins/system/darkmode" if JOOMLA else f"wp-content/plugins/{SLUG}"
 ENTRY = "src/Extension/DarkMode.php"
-DATABASE = {"wordpress": "wordpress", "joomla": "joomla6", "joomla54": "joomla54"}[TARGET]
+SITES = {"wordpress": ("wordpress", 8960), "joomla": ("joomla6", 8961), "joomla54": ("joomla54", 8962), "wordpress-php86": ("wordpress86", 8963), "joomla-php85": ("joomla85", 8964)}
+DATABASE, PORT = SITES.get(TARGET) or sys.exit(f"unknown site {TARGET}: one of {', '.join(SITES)}")
 passed = failed = 0
 signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))  # so that a stopped run cleans up and repairs the site too
 
@@ -62,7 +63,7 @@ def shell(script, *args):
 
 
 def wp(*args):
-    return inside("wp", *args, service="wp-cli")
+    return inside("wp", *args, service="wp-cli" + TARGET.removeprefix("wordpress"))  # each WordPress site has its own wp-cli
 
 
 def database(statement):
@@ -76,11 +77,18 @@ def fixture(mode):
     if JOOMLA:
         run("cp", str(HERE / "joomla-fixtures.php"), f"{TARGET}:/tmp/darkmode-fixtures.php")
         return json.loads(run("exec", "-T", TARGET, "php", "/tmp/darkmode-fixtures.php", mode).splitlines()[-1])
-    run("cp", str(HERE / "fixtures.php"), "wordpress:/var/www/html/darkmode-fixtures.php")
+    run("cp", str(HERE / "fixtures.php"), f"{TARGET}:/var/www/html/darkmode-fixtures.php")
     try:
         return json.loads(wp("eval-file", "/var/www/html/darkmode-fixtures.php", mode).splitlines()[-1])
     finally:
         shell("rm -f darkmode-fixtures.php")
+
+
+def installed():
+    """Is the plugin on the site: its files, and on Joomla its row."""
+    if JOOMLA:
+        return bool(database("SELECT extension_id FROM #__extensions WHERE element = 'darkmode' AND folder = 'system'"))
+    return shell(f"test -d {PLUGIN} && echo yes || true").strip() == "yes"
 
 
 def test_page():
@@ -118,7 +126,7 @@ def install():
         inside("php", "cli/joomla.php", "extension:install", "--path=tmp/darkmode.zip", "-n", user="www-data")
         database("UPDATE #__extensions SET enabled = 1 WHERE element = 'darkmode' AND folder = 'system'")  # Joomla installs plugins switched off
     else:
-        run("cp", str(package), "wordpress:/var/www/html/darkmode.zip")
+        run("cp", str(package), f"{TARGET}:/var/www/html/darkmode.zip")
         wp("plugin", "install", "/var/www/html/darkmode.zip", "--force", "--activate", "--skip-plugins")  # also over a copy that ends every request
 
 
@@ -175,7 +183,7 @@ def visitor():
     return session
 
 
-Session = {"wordpress": yt.Session, "joomla": yt.JoomlaSession, "joomla54": yt.Joomla54Session}[TARGET]
+Session = type("Session", (yt.JoomlaSession if JOOMLA else yt.Session,), {"BASE": f"http://localhost:{PORT}"})
 PREFIX = shell("php -r 'include \"configuration.php\"; echo (new JConfig)->dbprefix;'").strip() if JOOMLA else "wp_"
 if JOOMLA:
     yt.STYLE = int(database("SELECT id FROM #__template_styles WHERE template = 'yootheme' AND client_id = 0 ORDER BY home DESC, id LIMIT 1")[0][0])

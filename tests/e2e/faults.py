@@ -3,7 +3,7 @@
 halfway does, and some of its functions throw. Every time: visitors get the page, at worst in its main style alone; pages can
 be saved and keep their toggles and dark images; the captured scheme stays. All of it is undone again, also when the script stops.
 
-Usage: python3 tests/e2e/faults.py <wordpress|joomla|joomla54|all>   (all: at the same time)
+Usage: python3 tests/e2e/faults.py <wordpress|joomla|joomla54|wordpress-php86|joomla-php85|all>   (all: at the same time)
   Installs dist/'s zip of VERSION (default 0.0.0-dev) first.
 """
 
@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 
 if sys.argv[1:2] == ["all"]:
-    sites = [subprocess.Popen([sys.executable, __file__, target, *sys.argv[2:]]) for target in ("wordpress", "joomla", "joomla54")]
+    sites = [subprocess.Popen([sys.executable, __file__, target, *sys.argv[2:]]) for target in ("wordpress", "joomla", "joomla54", "wordpress-php86", "joomla-php85")]
     signal.signal(signal.SIGTERM, lambda *_: [one.terminate() for one in sites])
     sys.exit(max(abs(one.wait()) for one in sites))
 

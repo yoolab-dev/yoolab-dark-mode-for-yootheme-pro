@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Does the installed plugin do its work? For upgrade.sh, which installs it and compares versions.
 
-Usage: python3 tests/e2e/works.py <wordpress|joomla|joomla54> <prepare|on|off|kept|address|cleanup>
+Usage: python3 tests/e2e/works.py <a site of the lab> <prepare|on|off|kept|address|cleanup>
   prepare: a captured dark scheme and a page with toggles and dark images · on: the page switches, the settings screen knows the
   scheme · off: the page goes on in its main style · kept: prints what an update must not change · address: the pages for a load test
 """
@@ -11,9 +11,14 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from site_under_test import JOOMLA, Session, address, content, database, fixture, kept, test_page, visitor  # noqa: E402
+from site_under_test import JOOMLA, TARGET, Session, address, content, database, fixture, installed, kept, test_page, visitor  # noqa: E402
 
 mode = sys.argv[2]
+# A load test compares the page with the plugin off and on. On a site without the plugin it would compare a page with
+# itself and find nothing: say so. Joomla's fixture needs no plugin, so nothing else stops here.
+if mode in ("prepare", "address") and not installed():
+    print(f"works: the plugin is not installed on {TARGET}, run tests/e2e/run.sh {TARGET} first", file=sys.stderr)
+    sys.exit(2)
 extension = database("SELECT extension_id FROM #__extensions WHERE element = 'darkmode' AND folder = 'system'") if JOOMLA else []
 screen = f"/administrator/index.php?option=com_plugins&task=plugin.edit&extension_id={extension[0][0] if extension else 0}" if JOOMLA else "/wp-admin/themes.php?page=yoolab-darkmode"
 if mode == "prepare":
