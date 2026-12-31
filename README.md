@@ -3,6 +3,8 @@
 Flash-free light/dark switching for YOOtheme Pro sites, using a **second style you design in the
 YOOtheme customizer**, or one **generated from your main style** when you have none.
 
+**Website:** [yoolab.dev/plugins/dark-mode](https://yoolab.dev/plugins/dark-mode/) · **Guide:** [yoolab.dev/docs/dark-mode](https://yoolab.dev/docs/dark-mode/)
+
 YOOtheme and YOOtheme Pro are trademarks of YOOtheme GmbH. This project is not affiliated with them;
 it only uses YOOtheme Pro's public extension points and ships no YOOtheme code.
 
