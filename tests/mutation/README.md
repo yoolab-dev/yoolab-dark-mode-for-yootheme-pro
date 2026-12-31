@@ -35,8 +35,9 @@ raise it when the score has risen by a whole percent.
 | 2026-12-31, first | 3208 | 2144 | 568 | 496 | 66.83 % |
 | 2026-12-31, with tests for the capture routes, the store's files, the colour maths, the diff and the switch | 3208 | 2786 | 286 | 136 | 86.85 % |
 | 2026-12-31, with the surfaces of the contrast check in a class of their own (`Surfaces`) and the see-through text of a generated scheme (`SeeThroughText`) | 3502 | 3080 | 286 | 136 | 87.95 % |
+| 2026-12-31, with the see-through text measured as a screen shows it, and the generation of a generated scheme (`State`, `SheetStore`, the panel's data) | 3547 | 3118 | 291 | 138 | 87.91 % |
 
-"Noticed" includes the mutants that made a test run forever and were stopped (18, then 26, then 34).
+"Noticed" includes the mutants that made a test run forever and were stopped (18, then 26, then 34, then 35).
 
 The first run found three classes no unit test ran at all: the routes that take a posted style (`CustomizerCapture`),
 the table of the contrast check (`ContrastView`) and the listener that puts the sheets into the page (`LoadHead`).
@@ -56,17 +57,20 @@ or the published OKLCH of a known colour. A value copied from the code's own out
 
 ## Survivors that stay
 
-**Not covered, 136.** 122 are on lines PHP does not execute: constants and property defaults (the labels and icons of
-the switch, the header positions, the list of colour properties, the size limits, the log levels). Pest reports a mutant
+**Not covered, 136** (138 in the fourth run). 122 are on lines PHP does not execute: constants and property defaults
+(the labels and icons of the switch, the header positions, the list of colour properties, the size limits, the log
+levels; in the fourth run 2 more, the generation of the generator, `SheetStore::GENERATION`). Pest reports a mutant
 there as not covered whatever the tests do; what they hold is tested through the code that reads them (every label in
-seven languages, every position, every property, each limit at its edge). Of the other 14, 8 are the last lines of
+seven languages, every position, every property, each limit at its edge, a scheme of the generation before). Of the other 14, 8 are the last lines of
 `ColorRemap::fromOklch()`, for a lightness no colour of a sheet has, and 6 are branches no test reaches yet
 (`ContrastReport` 3, `DarkImages` 2, `ColorRemap` 1).
 
 **Survived, 286.** Read by group on 2026-12-31, not one by one. The numbers are those of the second run; in the
 third, the row `ContrastReport` is `Surfaces` 82 and `ContrastReport` 23, `ColorRemap` has 63, and `SeeThroughText`
 has 21: casts, `>=` or `>` where two ratios would have to be equal to the last digit, a `preg_split` that fails, and
-the limit of 3:1 itself, a constant (2 more among the not covered).
+the limit of 3:1 itself, a constant (2 more among the not covered). In the fourth run `SeeThroughText` has 26 and the
+total is 291; the code of the hint to generate again (18 mutants: 16 noticed, the 2 of the constant not covered) adds
+none.
 
 | Where | Mutants | What they are |
 |---|---|---|
