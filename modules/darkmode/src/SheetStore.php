@@ -13,6 +13,17 @@ namespace DarkMode;
  */
 final class SheetStore
 {
+    /**
+     * The generation of generate(), kept in the state of every scheme it makes. Raise it when a new version would give
+     * an existing site better colours: a scheme of an older generation stays as it is (colours that visitors see change
+     * only when the owner acts), and the panel says once that "Generate again" is worth a click
+     * (State::wantsNewGeneration()).
+     *
+     * 0: up to 0.12.0, which kept no generation. 1: see-through text stays as far from its surface as in the main
+     * style (SeeThroughText).
+     */
+    public const GENERATION = 1;
+
     public function __construct(
         private readonly string $themeCssDir,
         private readonly string $storeDir,
@@ -160,8 +171,8 @@ final class SheetStore
     }
 
     /**
-     * Generates the alternate scheme from the main style on disk (automatic variant, ColorRemap):
-     * a light main style gets a dark scheme, a dark one a light scheme. Paired at once.
+     * Generates the alternate scheme from the main style on disk (automatic variant: ColorRemap, then
+     * SeeThroughText): a light main style gets a dark scheme, a dark one a light scheme. Paired at once.
      *
      * @throws InvalidSheet when the main sheet is missing or not a YOOtheme sheet
      * @throws \RuntimeException when the store directory cannot be written
@@ -173,15 +184,17 @@ final class SheetStore
         $rtlPath = $this->basePath($themeId, true);
         $rtl = is_file($rtlPath) ? $this->read($rtlPath) : null;
         $base = ColorRemap::isLight($css) ? Scheme::Light : Scheme::Dark;
+        $opposite = static fn(string $sheet): string => SeeThroughText::keep($sheet, ColorRemap::remap($sheet)['css']);
 
         return $this->write(
             $themeId,
             $base,
             State::GENERATED,
-            ColorRemap::remap($css)['css'],
-            $rtl === null ? null : ColorRemap::remap($rtl)['css'],
+            $opposite($css),
+            $rtl === null ? null : $opposite($rtl),
             hash('sha256', $css),
             $now,
+            self::GENERATION,
         );
     }
 
@@ -203,7 +216,7 @@ final class SheetStore
         return ContrastReport::check($main, $alt, $limit);
     }
 
-    private function write(int $themeId, Scheme $base, string $style, string $css, ?string $rtl, ?string $baseHash, \DateTimeImmutable $now): State
+    private function write(int $themeId, Scheme $base, string $style, string $css, ?string $rtl, ?string $baseHash, \DateTimeImmutable $now, int $generation = 0): State
     {
         SheetValidator::validate($css);
         SheetValidator::validateLocalFonts($css);
@@ -225,7 +238,7 @@ final class SheetStore
 
         $hash = hash('sha256', $css);
 
-        return new State($base, $themeId, $style, $now->format(DATE_ATOM), $hash, $baseHash ?? $hash, $rtl !== null);
+        return new State($base, $themeId, $style, $now->format(DATE_ATOM), $hash, $baseHash ?? $hash, $rtl !== null, generation: $generation);
     }
 
     /** Removes the captured files (used by "Remove alternate scheme" and on uninstall). */
@@ -275,7 +288,8 @@ final class SheetStore
 
     private function ensureDir(): void
     {
-        if (!is_dir($this->storeDir) && !mkdir($this->storeDir, 0o755, true) && !is_dir($this->storeDir)) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir -- CMS-neutral core shared with Joomla; the plugin's own upload dir
+        // Silenced: the failure is told below, in words an administrator can act on, and PHP's own warning would break the JSON answer.
+        if (!is_dir($this->storeDir) && !@mkdir($this->storeDir, 0o755, true) && !is_dir($this->storeDir)) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir -- CMS-neutral core shared with Joomla; the plugin's own upload dir
             throw new \RuntimeException(sprintf('Unable to create the %s folder: check that the uploads (WordPress) or images (Joomla) folder is writable.', basename($this->storeDir))); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- exception text, escaped where it is printed
         }
     }

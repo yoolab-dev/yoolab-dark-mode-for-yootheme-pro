@@ -1,8 +1,10 @@
+includes:
+    - vendor/phpstan/phpstan-deprecation-rules/rules.neon
+
 parameters:
     level: 10
+    # Lowest supported PHP (the plugin headers say 8.4).
     phpVersion: 80400
-    dynamicConstantNames:
-        - JVERSION
     paths:
         - modules/darkmode/src
         - modules/darkmode/autoload.php
@@ -16,11 +18,19 @@ parameters:
         - build/joomla/autoload.php
         - build/joomla/services
         - build/joomla/src
+    # YOOtheme Pro is commercial and in no package: its signatures are written by hand.
     stubFiles:
         - stubs/yootheme.stub
-        - stubs/wordpress.stub
-        - stubs/joomla.stub
+    # The CMSs' real code, read and never run. WordPress: stubs generated from its code (Composer). Joomla: the
+    # newest line here, the oldest in phpstan.joomla5.neon; bin/joomla-source.sh fetches both.
     scanFiles:
-        - stubs/yootheme.stub
+        - vendor/php-stubs/wordpress-stubs/wordpress-stubs.php
         - stubs/wordpress.stub
         - stubs/joomla.stub
+        - stubs/yootheme.stub
+    scanDirectories:
+        - vendor/joomla-cms/6/libraries
+    # Set per site/request; their stub values are placeholders.
+    dynamicConstantNames:
+        - WP_DEBUG
+        - JVERSION

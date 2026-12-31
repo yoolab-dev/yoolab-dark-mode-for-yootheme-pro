@@ -3,6 +3,13 @@
 
 namespace YOOtheme;
 
+class Application
+{
+    public static function getInstance(): static {}
+
+    public function load(string $path): void {}
+}
+
 class Config
 {
     public function get(string $key, mixed $default = null): mixed {}

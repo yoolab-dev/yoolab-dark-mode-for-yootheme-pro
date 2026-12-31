@@ -9,6 +9,7 @@ use DarkMode\Guard;
 use DarkMode\InvalidSheet;
 use DarkMode\Platform;
 use DarkMode\Scheme;
+use DarkMode\SheetStore;
 use DarkMode\State;
 use DarkMode\Typed;
 use YOOtheme\Config;
@@ -115,6 +116,16 @@ final class SettingsPage
         }
     }
 
+    /** The hint to generate again, dismissed for the whole site: every administrator stops seeing it. */
+    public function dismiss(): void
+    {
+        $this->guard('yoolab_darkmode_dismiss');
+
+        $this->platform->dismissGeneration(SheetStore::GENERATION);
+        WordpressPlatform::write('INFO', 'hint_dismissed', ['generation' => SheetStore::GENERATION]);
+        $this->redirect('dismissed'); // no message: the hint is gone, and that is the answer
+    }
+
     public function remove(): void
     {
         $this->guard('yoolab_darkmode_remove');
@@ -208,6 +219,10 @@ final class SettingsPage
                     : __('Your main style was saved again after the capture. The site still works; re-capture if you changed fonts or spacing that the alternate scheme should share.', 'yoolab-dark-mode-for-yootheme-pro'));
             }
 
+            if ($state->wantsNewGeneration($this->platform->dismissedGeneration())) {
+                $this->hint($post);
+            }
+
             $this->renderLightweight($state, $post, $baseHash !== null && !$state->isSameAsBase($baseHash));
             if ($baseHash !== null && !$state->isSameAsBase($baseHash)) {
                 $this->renderContrast($state);
@@ -255,6 +270,20 @@ final class SettingsPage
         }
 
         echo '</div>';
+    }
+
+    /**
+     * Once per site, for a scheme an older version generated: what "Generate again" now gives, and a button that
+     * stores the dismissal (admin-post.php with a nonce and the capability check, as every write of this page).
+     */
+    private function hint(string $post): void
+    {
+        echo '<div class="notice notice-info"><p data-darkmode-hint>'
+            . esc_html__('A generated scheme now keeps see-through text, such as meta and muted text, as readable as in your main style. Click "Generate again" to update yours; its colours will change a little.', 'yoolab-dark-mode-for-yootheme-pro')
+            . '</p><form method="post" action="' . esc_url($post) . '">';
+        wp_nonce_field('yoolab_darkmode_dismiss');
+        echo '<input type="hidden" name="action" value="yoolab_darkmode_dismiss">'
+            . '<p><button type="submit" class="button-link" data-darkmode-dismiss>' . esc_html__('Dismiss', 'yoolab-dark-mode-for-yootheme-pro') . '</button></p></form></div>';
     }
 
     /** Contrast check, on demand (?contrast=1): a read-only report, no state change. */

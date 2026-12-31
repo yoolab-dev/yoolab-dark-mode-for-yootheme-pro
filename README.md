@@ -8,7 +8,7 @@ YOOtheme customizer**, or one **generated from your main style** when you have n
 YOOtheme and YOOtheme Pro are trademarks of YOOtheme GmbH. This project is not affiliated with them;
 it only uses YOOtheme Pro's public extension points and ships no YOOtheme code.
 
-- **Status:** see [`CHANGELOG.md`](CHANGELOG.md). WordPress 6.7+ or Joomla 5.4.12+ / 6.2.2+, YOOtheme Pro 5.0.60+, PHP 8.4+.
+- **Status:** see [`CHANGELOG.md`](CHANGELOG.md). WordPress 7.2+ or Joomla 5.4.12+ / 6.2.2+, YOOtheme Pro 5.0.60+, PHP 8.4+.
 - **Name:** *Yoolab Dark Mode for YOOtheme Pro* (wordpress.org asked for a distinctive first word);
   WordPress folder and text domain `yoolab-dark-mode-for-yootheme-pro`, Joomla plugin
   *System - Yoolab Dark Mode for YOOtheme Pro* (element `darkmode`, unchanged). Up to 0.11.0 the
@@ -56,7 +56,14 @@ colour keeps its contrast ratio against the page background, now against the opp
 (a dark grey for dark mode, white for light mode). Hue and saturation are kept, so brand colours
 stay recognisable. Images, fonts and custom properties are left alone. It is a starting point:
 capture a designed style any time to replace it, and click **Generate again** after you change the
+main style. See-through text (muted and meta text on primary or secondary sections and cards) is
+made a little less see-through where it would otherwise stand closer to its surface than in your
 main style.
+
+An update of the plugin never generates again by itself: your visitors keep the colours they have.
+When a new version would give a scheme you generated earlier better colours, the admin page and the
+customizer panel say so once. Click **Generate again** to get them, or **Dismiss** on the admin page
+to keep what you have; either way the hint is gone for every administrator.
 
 **From the admin page:**
 
@@ -152,9 +159,11 @@ choose. Joomla logs to the `darkmode` category, which your Joomla log configurat
 **Stored data:** WordPress keeps the state in the autoloaded option `yoolab_darkmode` (named `darkmode`
 up to 0.10.1; moved automatically on first use). Joomla keeps it in the plugin's own
 `#__extensions.custom_data`; two administrators saving at the same time never overwrite each other.
+A dismissed hint to generate again is kept once per site, as a plain number: in the option
+`yoolab_darkmode_dismissed_generation` on WordPress, beside the state in `custom_data` on Joomla.
 
 **Uninstall:** deleting the plugin (WordPress: *Plugins → Delete*; Joomla: *Extensions → Manage →
-Uninstall*) removes its state and the captured sheets. YOOtheme's own files are never touched.
+Uninstall*) removes all of that and the captured sheets. YOOtheme's own files are never touched.
 
 **Not yet:** a toggle as a menu item (planned for v2).
 
@@ -163,12 +172,16 @@ Uninstall*) removes its state and the captured sheets. YOOtheme's own files are 
 ```bash
 composer install            # dev tools from composer.lock (pint, phpstan, pest)
 npm ci                      # axe-core for the browser checks (package-lock.json)
-composer check              # pint --test, phpstan level 10 (PHP 8.4 syntax), pest (Unit), node --test (head.js)
+composer check              # pint --test, phpstan level 10 (PHP 8.4 syntax), pest (Unit), node --test (head.js);
+                            # a deprecation or a notice fails the unit tests, on every PHP
+composer mutate             # do the unit tests notice a wrong core? About two minutes, see below
 bin/build.sh all 0.12.0      # dist/: both zips, their update files and SBOMs, SHA256SUMS; attach all of it to every
                             # release; reproducible: same commit, same bytes
-tests/e2e/lab/setup.sh      # once: WordPress, Joomla 6 and Joomla 5.4 with YOOtheme Pro (commercial, so never in CI)
-tests/e2e/run.sh            # in the browser and the builder, on the three sites, see tests/e2e/README.md
-tests/e2e/faults.py wordpress       # the plugin broken in every way (also joomla, joomla54)
+tests/e2e/lab/setup.sh      # once: WordPress, Joomla 6 and Joomla 5.4 with YOOtheme Pro (commercial, so never in CI),
+                            # and WordPress and Joomla 6 once more on the newest PHP (8.6 and 8.5)
+tests/e2e/run.sh            # in the browser and the builder, the keyboard and axe-core, on the five sites at once;
+                            # PHP must report nothing about the plugin, see tests/e2e/README.md
+python3 tests/e2e/faults.py all     # the plugin broken in every way, on the five sites (or one: wordpress, joomla54…)
 VERSION=0.12.0 tests/e2e/upgrade.sh # over the last release, then an update offered and installed by the CMS
 ```
 
@@ -181,16 +194,42 @@ opengrep scan --config p/php --config p/javascript --config p/secrets \
 
 `gitleaks` runs as a pre-commit hook, configured in `.pre-commit-config.yaml`.
 
+**Static analysis.** PHPStan checks the code against the CMSs' own code, and a call to a function they have deprecated
+fails the check (`phpstan/phpstan-deprecation-rules`). Signatures written by hand exist only for YOOtheme Pro, which is
+proprietary (`stubs/yootheme.stub`), and for constants that each site sets itself.
+
+- **WordPress:** `php-stubs/wordpress-stubs`, generated from WordPress's code. Its version is the WordPress version.
+- **Joomla:** `composer analyse` first runs `bin/joomla-source.sh`, which downloads the official packages once (58 MB,
+  refused unless their SHA-256 is the one pinned in the script) and keeps their `libraries/` in `vendor/joomla-cms/`
+  (70 MB). The Joomla code is checked twice: against the newest line (`phpstan.neon`) and against the oldest one
+  supported (`phpstan.joomla5.neon`), so an API that only one of them has is found.
+- **At a release:** `composer require --dev php-stubs/wordpress-stubs:<the WordPress version>`, and the version and
+  checksum of each Joomla line at the top of `bin/joomla-source.sh`, which says where Joomla publishes them. That
+  script, the mutation runner and the tests of the update notice are the same files in every Yoolab plugin, generated
+  from one source.
+
+**Accessibility.** `tests/e2e/run.sh` walks a page with the Tab key and runs axe-core on it: without the plugin, with a
+second style and with the generated one, in the light and in the dark style, at desktop and at phone width, in Chrome,
+Firefox and WebKit. The plugin may add its switches and nothing else. What it checks, and the one known defect of the
+generated style: [`tests/e2e/README.md`](tests/e2e/README.md).
+
+**Mutation testing.** `composer mutate` changes the core and the update notice one detail at a time (`>` becomes `>=`, a
+call is removed) and runs the unit tests against each of some 3500 changes. The score is the share the tests noticed: 87 %
+today, and a run below the minimum in `tests/mutation/settings` fails. When it falls, a change came without a test that
+would notice it going wrong; the run names each change that got through. How to read it, and which ones are known to
+stay: [`tests/mutation/README.md`](tests/mutation/README.md). It runs before every push of plugin code, and CI runs
+it in its own job.
+
 ## Layout
 
 | Path | What |
 |---|---|
-| `modules/darkmode/` | CMS-neutral core: capture (`SheetStore`), automatic variant (`ColorRemap`), contrast check (`ContrastReport`, `ContrastView`), dark images (`DarkImages`, `Listener/LoadDarkImages`), customizer panel + `darkmode/{capture,generate,contrast}` routes (`CustomizerCapture`, `assets/customizer.js`), validation, state, head tags + logo CSS, `theme.head` listener, toggle element (`elements/darkmode_toggle`, `Toggle`), `assets/{head,toggle}.js` |
+| `modules/darkmode/` | CMS-neutral core: capture (`SheetStore`), automatic variant (`ColorRemap`, `SeeThroughText`), contrast check (`ContrastReport`, `Surfaces`, `ContrastView`), dark images (`DarkImages`, `Listener/LoadDarkImages`), customizer panel + `darkmode/{capture,generate,contrast}` routes (`CustomizerCapture`, `assets/customizer.js`), validation, state, head tags + logo CSS, `theme.head` listener, toggle element (`elements/darkmode_toggle`, `Toggle`), `assets/{head,toggle}.js` |
 | `modules/darkmode-wordpress/` | WordPress: uploads/option `Platform`, *Appearance → Dark Mode* page |
 | `modules/darkmode-joomla/` | Joomla: `images/darkmode` + `custom_data` `Platform`, per-style capture (`Admin`), options field (`Field/StylesField`) |
 | `build/wordpress/yoolab-dark-mode-for-yootheme-pro.php` | WordPress plugin entry file (stays inert unless YOOtheme Pro is the active theme) |
 | `build/joomla/` | Joomla system plugin: manifest, service provider, extension class (`com_ajax` capture/remove handler) |
-| `stubs/` | signature-only stubs for PHPStan (no YOOtheme or WordPress code) |
+| `stubs/` | signatures written by hand for PHPStan: YOOtheme Pro's (no YOOtheme code), and the constants a site sets itself |
 | `spike/` | feasibility spike: offline compile, colour diff, pixel comparison |
 
 ## License

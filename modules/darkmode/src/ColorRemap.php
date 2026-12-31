@@ -176,15 +176,16 @@ final class ColorRemap
     }
 
     /**
-     * The page background: the first `html { … background: … }` colour, else white.
+     * The page background: the last `html { … background: … }` colour, as a browser and the contrast check take it,
+     * else white. (The spike reference takes the first one and misses an html rule right after another html rule.)
      *
      * @return Color
      */
     private static function pageBackground(string $css): array
     {
         $flat = (string) preg_replace('/\s+/', ' ', (string) preg_replace('~/\*[\s\S]*?\*/~', '', $css));
-        if (preg_match_all('/(?:^|})\s*html\s*\{([^}]*)\}/', $flat, $blocks) > 0) {
-            foreach ($blocks[1] as $block) {
+        if (preg_match_all('/(?:^|(?<=}))\s*html\s*\{([^}]*)\}/', $flat, $blocks) > 0) {
+            foreach (array_reverse($blocks[1]) as $block) {
                 if (preg_match('/background(?:-color)?\s*:\s*([^;]+)/', $block, $bg) === 1 && ($rgba = self::parse(trim($bg[1]))) !== null) {
                     return $rgba;
                 }

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/../Support/temp-dir.php';
+
 use DarkMode\ColorRemap;
 use DarkMode\ContrastReport;
 use DarkMode\CssDiff;
@@ -28,22 +30,6 @@ function sharedRules(): string
     }
 
     return $css;
-}
-
-function tempDir(): string
-{
-    $dir = sys_get_temp_dir() . '/darkmode-test-' . bin2hex(random_bytes(4));
-    mkdir($dir . '/css', 0o755, true);
-
-    return $dir;
-}
-
-function removeDir(string $dir): void
-{
-    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST) as $f) {
-        $f->isDir() ? rmdir($f->getPathname()) : unlink($f->getPathname());
-    }
-    rmdir($dir);
 }
 
 function state(Scheme $base = Scheme::Light, ?string $alt = null, ?string $baseHash = null): State
@@ -259,6 +245,32 @@ describe('SheetStore', function () {
             ->and($alt)->not->toContain('#f8f8f8')
             ->and(file_get_contents($this->dir . '/css/theme.1.css'))->toBe($main)
             ->and($this->store->buildDiff($state)->lightweight)->toBeTrue();
+    });
+
+    it('keeps see-through text of a generated scheme as far from its surface as in the main style, in both directions of writing', function () {
+        // White at 40 % on #242427 is 3.69:1, 3.71:1 as a screen shows it. Mapped alone it is #121212 at 40 % on #e9e9ed, 2.53:1;
+        // at 53.3 % it is 3.72:1.
+        $main = SHEET . sharedRules() . '.uk-section-secondary{background:#242427}.uk-section-secondary .uk-text-meta{color:rgba(255,255,255,.4)}';
+        file_put_contents($this->dir . '/css/theme.1.css', $main);
+        file_put_contents($this->dir . '/css/theme.1.rtl.css', $main . '.rtl{margin:0}');
+
+        $state = $this->store->generate(1, new DateTimeImmutable('2026-12-31T12:00:00Z'));
+
+        expect((string) file_get_contents($this->store->altPath(1)))
+            ->toEndWith('.uk-section-secondary{background:#e9e9ed}.uk-section-secondary .uk-text-meta{color:rgba(18, 18, 18, 0.533)}')
+            ->and((string) file_get_contents($this->store->altPath(1, true)))
+            ->toEndWith('.uk-section-secondary{background:#e9e9ed}.uk-section-secondary .uk-text-meta{color:rgba(18, 18, 18, 0.533)}.rtl{margin:0}')
+            ->and($this->store->contrast($state)['total'])->toBe(0);
+    });
+
+    it('stores a second style as it was captured, see-through text included', function () {
+        $second = str_replace('#fff', '#121212', SHEET) . '.uk-section-secondary{background:#e9e9ed}.uk-section-secondary .uk-text-meta{color:rgba(18, 18, 18, 0.4)}';
+        file_put_contents($this->dir . '/css/theme.1.css', SHEET . '.uk-section-secondary{background:#242427}.uk-section-secondary .uk-text-meta{color:rgba(255,255,255,.4)}');
+
+        $this->store->captureCompiled(1, Scheme::Light, 'Dark', $second, $second . '.rtl{margin:0}', new DateTimeImmutable());
+
+        expect(file_get_contents($this->store->altPath(1)))->toBe($second)
+            ->and(file_get_contents($this->store->altPath(1, true)))->toBe($second . '.rtl{margin:0}');
     });
 
     it('checks the contrast of the alternate sheet against the main one', function () {

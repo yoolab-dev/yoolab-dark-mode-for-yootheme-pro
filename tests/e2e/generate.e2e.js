@@ -90,6 +90,9 @@ async main => {
     const row = await (wp ? page.locator('.wrap') : page.locator('[data-darkmode-styles] tr[data-style="THEME_ID"]')).innerText();
     const again = await label(button);
     check('admin: status says generated, button says "Generate again"', /generated/i.test(row) && again.includes('Generate again') && !row.includes('still the captured one'), `${again} | ${row.slice(0, 300)}`);
+    // The hint to generate again is for a scheme of an older version (notice.e2e.js), never for one generated now.
+    const hints = [await page.locator('[data-darkmode-hint]').count(), await page.locator('[data-darkmode-dismiss]').count()];
+    check('admin: a scheme generated now carries no hint to generate again', hints[0] === 0 && hints[1] === 0, `hints ${hints[0]}, dismiss buttons ${hints[1]}`);
 
     // 2. Customizer: Settings > Dark Mode > Generate again.
     const site = encodeURIComponent(toggleUrl);
@@ -103,6 +106,8 @@ async main => {
     const generate = page.locator('[data-darkmode-generate]');
     // textContent: the customizer uppercases button labels with CSS.
     check('customizer: generate button says "Generate again"', (await label(generate)).includes('Generate again'), await label(generate));
+    const sent = await page.evaluate(() => window.darkmodeCustomizer?.state ?? null);
+    check('customizer: no hint to generate again for a scheme generated now', (await page.locator('[data-darkmode-hint]').count()) === 0 && sent?.generated === true && sent?.generateAgain === false, JSON.stringify(sent));
     let generateRequest = null;
     page.on('request', r => { if (/darkmode(%2F|\/)generate/.test(r.url())) generateRequest = r.url(); });
     await generate.click();

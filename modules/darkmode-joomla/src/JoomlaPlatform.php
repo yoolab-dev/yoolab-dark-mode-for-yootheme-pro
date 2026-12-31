@@ -11,7 +11,9 @@ use DarkMode\Typed;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Log\Log;
 use Joomla\CMS\Uri\Uri;
+use Joomla\Database\DatabaseDriver;
 use Joomla\Database\DatabaseInterface;
+use Joomla\Database\QueryInterface;
 
 /**
  * Joomla: one state per YOOtheme template style (theme id = #__template_styles.id).
@@ -19,6 +21,8 @@ use Joomla\Database\DatabaseInterface;
  * - Captured sheets: images/darkmode/theme.{id}.alt[.rtl].css (site content: survives updates).
  * - State: this plugin's own #__extensions.custom_data as {"states": {"<id>": {...}}}. The plugin
  *   options form saves `params` only, so saving it never erases a capture.
+ * - Beside the states, once for the site: "dismissed_generation", the generation of the generator
+ *   whose hint to generate again an administrator dismissed.
  *
  * No YOOtheme dependency, so the admin options field can use it even where YOOtheme is not booted.
  */
@@ -27,6 +31,8 @@ final class JoomlaPlatform implements Platform
     private ?SheetStore $store = null;
 
     private const ATTEMPTS = 5;
+
+    private const DISMISSED = 'dismissed_generation';
 
     /** @var array<string, mixed>|null decoded custom_data, loaded once per request */
     private ?array $data = null;
@@ -53,7 +59,7 @@ final class JoomlaPlatform implements Platform
 
     public function saveState(State $state): void
     {
-        $this->change(static function (array $states) use ($state): array {
+        $this->changeStates(static function (array $states) use ($state): array {
             $states[(string) $state->themeId] = $state->toArray();
 
             return $states;
@@ -62,10 +68,24 @@ final class JoomlaPlatform implements Platform
 
     public function clearState(int $themeId): void
     {
-        $this->change(static function (array $states) use ($themeId): array {
+        $this->changeStates(static function (array $states) use ($themeId): array {
             unset($states[(string) $themeId]);
 
             return $states;
+        });
+    }
+
+    public function dismissedGeneration(): int
+    {
+        return Typed::int($this->load()[self::DISMISSED] ?? 0);
+    }
+
+    public function dismissGeneration(int $generation): void
+    {
+        $this->change(static function (array $data) use ($generation): array {
+            $data[self::DISMISSED] = $generation;
+
+            return $data;
         });
     }
 
@@ -96,9 +116,9 @@ final class JoomlaPlatform implements Platform
         }
 
         $db = self::db();
-        $query = $db->createQuery()
-            ->select($db->quoteName('custom_data'))
-            ->from($db->quoteName('#__extensions'))
+        $query = self::query($db)
+            ->select(self::name($db, 'custom_data'))
+            ->from(self::name($db, '#__extensions'))
             ->where(self::row($db));
         $raw = $db->setQuery($query)->loadResult();
         $this->raw = is_string($raw) ? $raw : null;
@@ -108,36 +128,49 @@ final class JoomlaPlatform implements Platform
     }
 
     /**
-     * Applies $change to the stored states with compare-and-swap: the UPDATE only matches while
+     * Applies $change to the stored states (see change()).
+     *
+     * @param callable(array<mixed>): array<mixed> $change
+     */
+    private function changeStates(callable $change): void
+    {
+        $this->change(static function (array $data) use ($change): array {
+            $data['states'] = $change(is_array($data['states'] ?? null) ? $data['states'] : []);
+
+            return $data;
+        });
+    }
+
+    /**
+     * Applies $change to what is stored with compare-and-swap: the UPDATE only matches while
      * custom_data still holds what this request read. When another admin saved in between (two
      * captures for different styles at once), it re-reads and applies the change again, so
      * neither style's state is lost.
      *
-     * @param callable(array<mixed>): array<mixed> $change
+     * @param callable(array<string, mixed>): array<string, mixed> $change
      */
     private function change(callable $change): void
     {
         $db = self::db();
 
         for ($attempt = 0; $attempt < self::ATTEMPTS; $attempt++) {
-            $data = $this->load();
-            $data['states'] = $change(is_array($data['states'] ?? null) ? $data['states'] : []);
+            $data = $change($this->load());
             $json = (string) json_encode($data, JSON_UNESCAPED_SLASHES);
             if ($json === $this->raw) {
                 return; // nothing changed (MySQL would report 0 affected rows)
             }
 
             $stored = $json; // bind() takes $json by reference
-            $query = $db->createQuery()
-                ->update($db->quoteName('#__extensions'))
-                ->set($db->quoteName('custom_data') . ' = :json')
+            $query = self::query($db)
+                ->update(self::name($db, '#__extensions'))
+                ->set(self::name($db, 'custom_data') . ' = :json')
                 ->where(self::row($db))
                 ->bind(':json', $json);
             $old = $this->raw;
             if ($old === null) {
-                $query->where($db->quoteName('custom_data') . ' IS NULL');
+                $query->where(self::name($db, 'custom_data') . ' IS NULL');
             } else {
-                $query->where($db->quoteName('custom_data') . ' = :old')->bind(':old', $old);
+                $query->where(self::name($db, 'custom_data') . ' = :old')->bind(':old', $old);
             }
             $db->setQuery($query)->execute();
 
@@ -160,14 +193,31 @@ final class JoomlaPlatform implements Platform
     private static function row(DatabaseInterface $db): array
     {
         return [
-            $db->quoteName('type') . ' = ' . $db->quote('plugin'),
-            $db->quoteName('folder') . ' = ' . $db->quote('system'),
-            $db->quoteName('element') . ' = ' . $db->quote('darkmode'),
+            self::name($db, 'type') . ' = ' . $db->quote('plugin'),
+            self::name($db, 'folder') . ' = ' . $db->quote('system'),
+            self::name($db, 'element') . ' = ' . $db->quote('darkmode'),
         ];
     }
 
-    private static function db(): DatabaseInterface
+    /** Joomla's database. The container declares no type for what it hands out. */
+    public static function db(): DatabaseInterface
     {
-        return Factory::getContainer()->get(DatabaseInterface::class);
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
+
+        return $db instanceof DatabaseInterface ? $db : throw new \UnexpectedValueException('Joomla has no database');
+    }
+
+    /** A new query. Joomla 5.4's DatabaseInterface has no createQuery(), only its drivers have it; Joomla 6 declares it. */
+    public static function query(DatabaseInterface $db): QueryInterface
+    {
+        return $db instanceof DatabaseDriver ? $db->createQuery() : $db->getQuery(true);
+    }
+
+    /** quoteName() declares "array|string" whatever it is given; one name gives one string. */
+    public static function name(DatabaseInterface $db, string $name): string
+    {
+        $quoted = $db->quoteName($name);
+
+        return is_string($quoted) ? $quoted : throw new \UnexpectedValueException('quoteName() gave no string for ' . $name);
     }
 }

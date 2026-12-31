@@ -47,8 +47,11 @@ final class StylesField extends FormField
             . '<p>Or from here: open the customizer, pick or design the alternate style and save it. Then click <strong>Capture</strong> here, and switch the customizer back to your main style and save it.</p>'
             . '<div class="table-responsive"><table class="table align-middle" data-darkmode-styles><thead><tr><th scope="col">Template style</th><th scope="col">Status</th><th scope="col">Main style is</th><th scope="col"></th></tr></thead><tbody>';
 
+        // Once per site: the hint to generate again, until an administrator dismisses it.
+        $dismissed = $platform->dismissedGeneration();
+
         // Contrast check, on demand (&darkmode_contrast=<style id>): a read-only report under the table.
-        $contrastId = Typed::int(Uri::getInstance()->getVar('darkmode_contrast', 0));
+        $contrastId = Typed::int(Uri::getInstance()->getVar('darkmode_contrast'));
         $contrast = '';
 
         foreach ($styles as $id => $title) {
@@ -73,6 +76,14 @@ final class StylesField extends FormField
                 $status .= $state->lightweight
                     ? '<br><span class="text-warning">The main style was saved again after the lightweight sheet was built: click "Rebuild lightweight". Re-capture if shared fonts or spacing changed.</span>'
                     : '<br><span class="text-warning">The main style was saved again after the capture; re-capture if shared fonts or spacing changed.</span>';
+            }
+            if ($captured && $state->wantsNewGeneration($dismissed)) {
+                $status .= sprintf(
+                    '<br><span class="text-warning" data-darkmode-hint>%s</span> <button type="submit" class="btn btn-link btn-sm p-0 align-baseline" formaction="%s" formmethod="post" formnovalidate name="darkmode_action" value="dismiss:%d" data-darkmode-dismiss>Dismiss</button>',
+                    self::e('A generated scheme now keeps see-through text, such as meta and muted text, as readable as in your main style. Click "Generate again" to update yours; its colours will change a little.'),
+                    $action,
+                    $id,
+                );
             }
             if ($captured && $store->usesDiff($state)) {
                 $status .= sprintf('<br>Lightweight mode: on (%s KB before compression).', number_format((int) filesize($store->diffPath($id)) / 1024, 1));

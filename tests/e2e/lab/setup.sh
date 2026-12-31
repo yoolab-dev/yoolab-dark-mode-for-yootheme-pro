@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts the e2e lab and installs YOOtheme Pro on its three sites. Safe to run again.
+# Starts the e2e lab and installs YOOtheme Pro on its five sites. Safe to run again.
 # Needs yootheme_{wp,j}_<version>.zip, see compose.sh.
 #
 # Usage: [YOOTHEME_VERSION=5.0.60] tests/e2e/lab/setup.sh
@@ -30,15 +30,16 @@ style_sheet() { # <service> <folder> <style id>
     ./compose.sh exec -T -u www-data "$1" sh -c '[ -f "$1/theme.$2.css" ] || cp "$1/theme.css" "$1/theme.$2.css"' sh "$2" "$3"
 }
 
-wordpress() {
-    wp() { ./compose.sh run --rm -T wp-cli wp "$@" 2>/dev/null; }
-    wait_for http://localhost:8960/wp-login.php
-    wp core is-installed || wp core install --url=http://localhost:8960 --title="Dark Mode Lab" \
+wordpress() { # <service> <port> <its wp-cli>
+    wp() { ./compose.sh exec -T "$cli" wp "$@" 2>/dev/null; }
+    local cli="$3"
+    wait_for "http://localhost:$2/wp-login.php"
+    wp core is-installed || wp core install --url="http://localhost:$2" --title="Dark Mode Lab" \
         --admin_user=admin --admin_password=yootheme-local-123 --admin_email=admin@example.test --skip-email
     wp theme install /pkg/yootheme_wp.zip --force --activate >/dev/null
     wp rewrite structure '/%postname%/' >/dev/null
-    style_sheet wordpress wp-content/themes/yootheme/css 1
-    echo "lab: WordPress $(wp core version), YOOtheme $(wp theme get yootheme --field=version)"
+    style_sheet "$1" wp-content/themes/yootheme/css 1
+    echo "lab: $1 WordPress $(wp core version), YOOtheme $(wp theme get yootheme --field=version), PHP $(./compose.sh exec -T "$1" php -r 'echo PHP_VERSION;')"
 }
 
 joomla() { # <service> <port> <database>
@@ -55,14 +56,19 @@ joomla() { # <service> <port> <database>
     # Their first-run panels cover the admin area of a fresh site.
     sql "$3" "UPDATE ${prefix}extensions SET enabled = 0 WHERE folder = 'system' AND element IN ('guidedtours', 'stats')"
     style_sheet "$1" templates/yootheme/css "$(sql "$3" "SELECT id FROM ${prefix}template_styles WHERE template = 'yootheme' AND home = '1'")"
-    echo "lab: $1 $(./compose.sh exec -T -u www-data "$1" php cli/joomla.php --version -n | tr -d '\n'), YOOtheme style $(sql "$3" "SELECT id FROM ${prefix}template_styles WHERE template = 'yootheme' AND home = '1'")"
+    echo "lab: $1 $(./compose.sh exec -T -u www-data "$1" php cli/joomla.php --version -n | tr -d '\n'), YOOtheme style $(sql "$3" "SELECT id FROM ${prefix}template_styles WHERE template = 'yootheme' AND home = '1'"), PHP $(./compose.sh exec -T "$1" php -r 'echo PHP_VERSION;')"
 }
 
 mkdir -p ../../../dist # or Docker creates it for the mount, owned by root
-./compose.sh up -d --build --wait db wordpress joomla joomla54 >/dev/null 2>&1
-wordpress & wp_pid=$!
-joomla joomla 8961 joomla6 & j6_pid=$!
-joomla joomla54 8962 joomla54 & j54_pid=$!
+taskset -c 0-7 ./compose.sh up -d --build --wait db >/dev/null 2>&1
+./compose.sh exec -T db mariadb -uroot -plab-local -e 'CREATE DATABASE IF NOT EXISTS wordpress86' # Joomla's image makes its own
+taskset -c 0-7 ./compose.sh up -d --build --wait wordpress wp-cli joomla joomla54 wordpress-php86 wp-cli-php86 joomla-php85 >/dev/null 2>&1
+pids=()
+wordpress wordpress 8960 wp-cli & pids+=($!)
+wordpress wordpress-php86 8963 wp-cli-php86 & pids+=($!)
+joomla joomla 8961 joomla6 & pids+=($!)
+joomla joomla54 8962 joomla54 & pids+=($!)
+joomla joomla-php85 8964 joomla85 & pids+=($!)
 failed=0
-for pid in "$wp_pid" "$j6_pid" "$j54_pid"; do wait "$pid" || failed=1; done
+for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
 exit "$failed"
