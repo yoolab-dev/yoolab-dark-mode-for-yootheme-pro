@@ -54,7 +54,9 @@ colour keeps its contrast ratio against the page background, now against the opp
 (a dark grey for dark mode, white for light mode). Hue and saturation are kept, so brand colours
 stay recognisable. Images, fonts and custom properties are left alone. It is a starting point:
 capture a designed style any time to replace it, and click **Generate again** after you change the
-main style.
+main style. One known limit: a see-through text colour on a surface that is dark in your main style
+(muted and meta text on primary or secondary sections and cards) can come closer to that surface
+than it was. **Check contrast** lists these pairs.
 
 **From the admin page:**
 
@@ -161,13 +163,16 @@ Uninstall*) removes its state and the captured sheets. YOOtheme's own files are 
 ```bash
 composer install            # dev tools from composer.lock (pint, phpstan, pest)
 npm ci                      # axe-core for the browser checks (package-lock.json)
-composer check              # pint --test, phpstan level 10 (PHP 8.4 syntax), pest (Unit), node --test (head.js)
+composer check              # pint --test, phpstan level 10 (PHP 8.4 syntax), pest (Unit), node --test (head.js);
+                            # a deprecation or a notice fails the unit tests, on every PHP
 composer mutate             # do the unit tests notice a wrong core? About two minutes, see below
 bin/build.sh all 0.12.0      # dist/: both zips, their update files and SBOMs, SHA256SUMS; attach all of it to every
                             # release; reproducible: same commit, same bytes
-tests/e2e/lab/setup.sh      # once: WordPress, Joomla 6 and Joomla 5.4 with YOOtheme Pro (commercial, so never in CI)
-tests/e2e/run.sh            # in the browser and the builder, on the three sites at once, see tests/e2e/README.md
-python3 tests/e2e/faults.py all     # the plugin broken in every way (or one site: wordpress, joomla, joomla54)
+tests/e2e/lab/setup.sh      # once: WordPress, Joomla 6 and Joomla 5.4 with YOOtheme Pro (commercial, so never in CI),
+                            # and WordPress and Joomla 6 once more on the newest PHP (8.6 and 8.5)
+tests/e2e/run.sh            # in the browser and the builder, the keyboard and axe-core, on the five sites at once;
+                            # PHP must report nothing about the plugin, see tests/e2e/README.md
+python3 tests/e2e/faults.py all     # the plugin broken in every way, on the five sites (or one: wordpress, joomla54…)
 VERSION=0.12.0 tests/e2e/upgrade.sh # over the last release, then an update offered and installed by the CMS
 ```
 
@@ -179,6 +184,25 @@ opengrep scan --config p/php --config p/javascript --config p/secrets \
 ```
 
 `gitleaks` runs as a pre-commit hook, configured in `.pre-commit-config.yaml`.
+
+**Static analysis.** PHPStan checks the code against the CMSs' own code, and a call to a function they have deprecated
+fails the check (`phpstan/phpstan-deprecation-rules`). Signatures written by hand exist only for YOOtheme Pro, which is
+proprietary (`stubs/yootheme.stub`), and for constants that each site sets itself.
+
+- **WordPress:** `php-stubs/wordpress-stubs`, generated from WordPress's code. Its version is the WordPress version.
+- **Joomla:** `composer analyse` first runs `bin/joomla-source.sh`, which downloads the official packages once (58 MB,
+  refused unless their SHA-256 is the one pinned in the script) and keeps their `libraries/` in `vendor/joomla-cms/`
+  (70 MB). The Joomla code is checked twice: against the newest line (`phpstan.neon`) and against the oldest one
+  supported (`phpstan.joomla5.neon`), so an API that only one of them has is found.
+- **At a release:** `composer require --dev php-stubs/wordpress-stubs:<the WordPress version>`, and the version and
+  checksum of each Joomla line at the top of `bin/joomla-source.sh`, which says where Joomla publishes them. That
+  script, the mutation runner and the tests of the update notice are the same files in every Yoolab plugin, generated
+  from one source.
+
+**Accessibility.** `tests/e2e/run.sh` walks a page with the Tab key and runs axe-core on it: without the plugin, with a
+second style and with the generated one, in the light and in the dark style, at desktop and at phone width, in Chrome,
+Firefox and WebKit. The plugin may add its switches and nothing else. What it checks, and the one known defect of the
+generated style: [`tests/e2e/README.md`](tests/e2e/README.md).
 
 **Mutation testing.** `composer mutate` changes the core and the update notice one detail at a time (`>` becomes `>=`, a
 call is removed) and runs the unit tests against each of some 3200 changes. The score is the share the tests noticed: 86 %
@@ -196,7 +220,7 @@ it in its own job.
 | `modules/darkmode-joomla/` | Joomla: `images/darkmode` + `custom_data` `Platform`, per-style capture (`Admin`), options field (`Field/StylesField`) |
 | `build/wordpress/yoolab-dark-mode-for-yootheme-pro.php` | WordPress plugin entry file (stays inert unless YOOtheme Pro is the active theme) |
 | `build/joomla/` | Joomla system plugin: manifest, service provider, extension class (`com_ajax` capture/remove handler) |
-| `stubs/` | signature-only stubs for PHPStan (no YOOtheme or WordPress code) |
+| `stubs/` | signatures written by hand for PHPStan: YOOtheme Pro's (no YOOtheme code), and the constants a site sets itself |
 | `spike/` | feasibility spike: offline compile, colour diff, pixel comparison |
 
 ## License

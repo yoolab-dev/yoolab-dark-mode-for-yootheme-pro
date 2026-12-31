@@ -1,23 +1,29 @@
 # e2e checks
 
-`run.sh` drives a browser with `playwright-cli run-code` through this repository's own lab, the three sites at the same time,
+`run.sh` drives a browser with `playwright-cli run-code` through this repository's own lab, the five sites at the same time,
 each in its own session `darkmode-e2e-<site>` (`.playwright/` keeps them apart from other projects). It installs the plugin,
-resets its state before each suite, and removes state, files and the test page at the end.
+resets its state before each suite, and removes state, files and the test page at the end. Meanwhile PHP must report
+nothing about the plugin; on the two sites with the newest PHP that includes deprecations and notices.
 
 ```bash
 npm ci                       # axe-core, pinned in package-lock.json
-tests/e2e/lab/setup.sh       # once: WordPress :8960, Joomla 6 :8961, Joomla 5.4 :8962, on PHP 8.4 with YOOtheme Pro
-tests/e2e/run.sh [wordpress|joomla|joomla54|all]
+tests/e2e/lab/setup.sh       # once: WordPress :8960, Joomla 6 :8961, Joomla 5.4 :8962, on PHP 8.4 with YOOtheme Pro;
+                             # WordPress on PHP 8.6 :8963 and Joomla 6 on PHP 8.5 :8964
+tests/e2e/run.sh [wordpress|joomla|joomla54|wordpress-php86|joomla-php85|all]
 tests/e2e/lab/compose.sh down -v   # removes the lab
 ```
 
 - YOOtheme Pro is commercial: `lab/compose.sh` looks for its zips in the nearest `yootheme/` folder above the repository, or in
   `YOOTHEME_ZIPS`.
 - `DARKMODE_E2E_HEADED=1` shows the browser window. `PLAYWRIGHT_CLI` takes another program with the same commands, for
-  Firefox and WebKit.
+  Firefox and WebKit; `BROWSER` then names the browser it drives (`firefox`, `webkit`), and `a11y.e2e.js` fails when it
+  finds itself in another one.
 - On a fresh lab the first opening of the customizer can time out; run it again.
-- `faults.py` breaks the installed copy, file by file and function by function, and checks what visitors and the
-  administrator still see. `upgrade.sh` installs the last release, updates it and lets the CMS install a later one.
+- `faults.py` breaks the installed copy, file by file and function by function, on the five sites, and checks what
+  visitors and the administrator still see. `upgrade.sh` installs the last release, updates it and lets the CMS install
+  a later one (WordPress, Joomla 6, Joomla 5.4); on Joomla it first checks that the installer refuses a site one patch
+  below the minimum of its line. `works.py` prepares a site for these and for a load test, and says when the plugin is
+  not installed.
 
 ## What runs
 

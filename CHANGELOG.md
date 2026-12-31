@@ -4,6 +4,34 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **Capture and Generate on a site where the folder for the captured sheets cannot be created:** the answer is the
+  plugin's own message, which names the folder to make writable. PHP's own warning came with it: in the log, and on a
+  site that shows PHP errors inside the answer, which the customizer then could not read.
+
+### Changed
+
+- The code is now checked against WordPress's and Joomla's own code, on both Joomla lines, and for functions they have
+  deprecated; it was checked against signatures written by hand. Where Joomla promises less than those signatures did,
+  the code now checks what it gets. Nothing changes on your site.
+- README: a known limit of a generated scheme is now written down. A see-through text colour on a surface that is dark
+  in your main style (muted and meta text on primary or secondary sections and cards) can come closer to that surface
+  than it was. **Check contrast** lists these pairs; the scheme itself is as before.
+- Development: the browser checks now walk a page with the keyboard and run axe-core on it, without the plugin, with a
+  second style and with the generated one, in Chrome, Firefox and WebKit. The plugin may add its switches and nothing
+  else: no finding, no other stop of the Tab key, no lost focus outline.
+- Development: the unit tests are now tested themselves. `composer mutate` puts some 3200 small faults into the core
+  and the update notice, one at a time, and fails when the tests notice fewer than 86 % of them.
+- Development: a deprecation or a notice now fails the unit tests on every PHP, not only on the newest one. The test
+  lab has two more sites, WordPress on PHP 8.6 and Joomla 6 on PHP 8.5; the browser checks and the fault test run on
+  all five and fail when PHP reports anything about the plugin. The lab's images and the one of the mutation run get
+  their updates like every other dependency.
+- Development: the Joomla installer's refusal is tested one patch below the minimum of each line (5.4.11 and 6.2.1).
+  The minimums themselves, 5.4.12 and 6.2.2, are as in 0.12.0.
+
 ## [0.12.0] - 2026-12-30
 
 **This version needs PHP 8.4 or newer.** On Joomla, look under *System → System Information*; on WordPress, under
