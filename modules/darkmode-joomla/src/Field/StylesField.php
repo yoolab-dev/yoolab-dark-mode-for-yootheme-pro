@@ -48,7 +48,7 @@ final class StylesField extends FormField
             . '<div class="table-responsive"><table class="table align-middle" data-darkmode-styles><thead><tr><th scope="col">Template style</th><th scope="col">Status</th><th scope="col">Main style is</th><th scope="col"></th></tr></thead><tbody>';
 
         // Contrast check, on demand (&darkmode_contrast=<style id>): a read-only report under the table.
-        $contrastId = Typed::int(Uri::getInstance()->getVar('darkmode_contrast', 0));
+        $contrastId = Typed::int(Uri::getInstance()->getVar('darkmode_contrast'));
         $contrast = '';
 
         foreach ($styles as $id => $title) {

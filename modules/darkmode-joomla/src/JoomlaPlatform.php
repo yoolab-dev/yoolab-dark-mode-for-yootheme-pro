@@ -11,7 +11,9 @@ use DarkMode\Typed;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Log\Log;
 use Joomla\CMS\Uri\Uri;
+use Joomla\Database\DatabaseDriver;
 use Joomla\Database\DatabaseInterface;
+use Joomla\Database\QueryInterface;
 
 /**
  * Joomla: one state per YOOtheme template style (theme id = #__template_styles.id).
@@ -96,9 +98,9 @@ final class JoomlaPlatform implements Platform
         }
 
         $db = self::db();
-        $query = $db->createQuery()
-            ->select($db->quoteName('custom_data'))
-            ->from($db->quoteName('#__extensions'))
+        $query = self::query($db)
+            ->select(self::name($db, 'custom_data'))
+            ->from(self::name($db, '#__extensions'))
             ->where(self::row($db));
         $raw = $db->setQuery($query)->loadResult();
         $this->raw = is_string($raw) ? $raw : null;
@@ -128,16 +130,16 @@ final class JoomlaPlatform implements Platform
             }
 
             $stored = $json; // bind() takes $json by reference
-            $query = $db->createQuery()
-                ->update($db->quoteName('#__extensions'))
-                ->set($db->quoteName('custom_data') . ' = :json')
+            $query = self::query($db)
+                ->update(self::name($db, '#__extensions'))
+                ->set(self::name($db, 'custom_data') . ' = :json')
                 ->where(self::row($db))
                 ->bind(':json', $json);
             $old = $this->raw;
             if ($old === null) {
-                $query->where($db->quoteName('custom_data') . ' IS NULL');
+                $query->where(self::name($db, 'custom_data') . ' IS NULL');
             } else {
-                $query->where($db->quoteName('custom_data') . ' = :old')->bind(':old', $old);
+                $query->where(self::name($db, 'custom_data') . ' = :old')->bind(':old', $old);
             }
             $db->setQuery($query)->execute();
 
@@ -160,14 +162,31 @@ final class JoomlaPlatform implements Platform
     private static function row(DatabaseInterface $db): array
     {
         return [
-            $db->quoteName('type') . ' = ' . $db->quote('plugin'),
-            $db->quoteName('folder') . ' = ' . $db->quote('system'),
-            $db->quoteName('element') . ' = ' . $db->quote('darkmode'),
+            self::name($db, 'type') . ' = ' . $db->quote('plugin'),
+            self::name($db, 'folder') . ' = ' . $db->quote('system'),
+            self::name($db, 'element') . ' = ' . $db->quote('darkmode'),
         ];
     }
 
-    private static function db(): DatabaseInterface
+    /** Joomla's database. The container declares no type for what it hands out. */
+    public static function db(): DatabaseInterface
     {
-        return Factory::getContainer()->get(DatabaseInterface::class);
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
+
+        return $db instanceof DatabaseInterface ? $db : throw new \UnexpectedValueException('Joomla has no database');
+    }
+
+    /** A new query. Joomla 5.4's DatabaseInterface has no createQuery(), only its drivers have it; Joomla 6 declares it. */
+    public static function query(DatabaseInterface $db): QueryInterface
+    {
+        return $db instanceof DatabaseDriver ? $db->createQuery() : $db->getQuery(true);
+    }
+
+    /** quoteName() declares "array|string" whatever it is given; one name gives one string. */
+    public static function name(DatabaseInterface $db, string $name): string
+    {
+        $quoted = $db->quoteName($name);
+
+        return is_string($quoted) ? $quoted : throw new \UnexpectedValueException('quoteName() gave no string for ' . $name);
     }
 }

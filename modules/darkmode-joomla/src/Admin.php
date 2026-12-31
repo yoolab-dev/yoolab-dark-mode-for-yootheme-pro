@@ -7,8 +7,6 @@ namespace DarkMode\Joomla;
 use DarkMode\InvalidSheet;
 use DarkMode\Scheme;
 use DarkMode\Typed;
-use Joomla\CMS\Factory;
-use Joomla\Database\DatabaseInterface;
 
 /**
  * Capture / remove for one YOOtheme template style, called from the plugin's com_ajax handler after
@@ -25,20 +23,22 @@ final class Admin
      */
     public static function styles(): array
     {
-        $db = Factory::getContainer()->get(DatabaseInterface::class);
-        $query = $db->createQuery()
-            ->select([$db->quoteName('id'), $db->quoteName('title')])
-            ->from($db->quoteName('#__template_styles'))
+        $db = JoomlaPlatform::db();
+        $query = JoomlaPlatform::query($db)
+            ->select([JoomlaPlatform::name($db, 'id'), JoomlaPlatform::name($db, 'title')])
+            ->from(JoomlaPlatform::name($db, '#__template_styles'))
             ->where([
-                $db->quoteName('client_id') . ' = 0',
-                '(' . $db->quoteName('template') . ' = ' . $db->quote('yootheme')
-                    . ' OR ' . $db->quoteName('template') . ' LIKE ' . $db->quote('yootheme\_%') . ')',
+                JoomlaPlatform::name($db, 'client_id') . ' = 0',
+                '(' . JoomlaPlatform::name($db, 'template') . ' = ' . $db->quote('yootheme')
+                    . ' OR ' . JoomlaPlatform::name($db, 'template') . ' LIKE ' . $db->quote('yootheme\_%') . ')',
             ])
-            ->order($db->quoteName('id'));
+            ->order(JoomlaPlatform::name($db, 'id'));
 
         $styles = [];
-        foreach ($db->setQuery($query)->loadObjectList() as $row) {
-            $styles[Typed::int($row->id)] = Typed::string($row->title);
+        $rows = $db->setQuery($query)->loadObjectList();
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            $row = Typed::map($row);
+            $styles[Typed::int($row['id'] ?? null)] = Typed::string($row['title'] ?? null);
         }
 
         return $styles;
@@ -47,14 +47,14 @@ final class Admin
     /** This plugin's #__extensions id (to return to its options page). */
     public static function extensionId(): int
     {
-        $db = Factory::getContainer()->get(DatabaseInterface::class);
-        $query = $db->createQuery()
-            ->select($db->quoteName('extension_id'))
-            ->from($db->quoteName('#__extensions'))
+        $db = JoomlaPlatform::db();
+        $query = JoomlaPlatform::query($db)
+            ->select(JoomlaPlatform::name($db, 'extension_id'))
+            ->from(JoomlaPlatform::name($db, '#__extensions'))
             ->where([
-                $db->quoteName('type') . ' = ' . $db->quote('plugin'),
-                $db->quoteName('folder') . ' = ' . $db->quote('system'),
-                $db->quoteName('element') . ' = ' . $db->quote('darkmode'),
+                JoomlaPlatform::name($db, 'type') . ' = ' . $db->quote('plugin'),
+                JoomlaPlatform::name($db, 'folder') . ' = ' . $db->quote('system'),
+                JoomlaPlatform::name($db, 'element') . ' = ' . $db->quote('darkmode'),
             ]);
 
         return Typed::int($db->setQuery($query)->loadResult());

@@ -9,6 +9,7 @@ defined('_JEXEC') or exit;
 use DarkMode\Guard;
 use DarkMode\Joomla\Admin;
 use DarkMode\Joomla\JoomlaPlatform;
+use Joomla\CMS\Application\CMSApplication;
 use Joomla\CMS\Event\Plugin\AjaxEvent;
 use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\CMS\Session\Session;
@@ -20,6 +21,7 @@ use YOOtheme\Application;
 // Based on the YOOtheme Starter Plugin entry file (MIT, see NOTICE).
 final class DarkMode extends CMSPlugin implements SubscriberInterface
 {
+    /** @return array<string, string|array{0: string, 1: int}> */
     public static function getSubscribedEvents(): array
     {
         return [
@@ -46,7 +48,8 @@ final class DarkMode extends CMSPlugin implements SubscriberInterface
         $app = $this->getApplication();
         $user = $app?->getIdentity();
 
-        if ($app === null || !$app->isClient('administrator') || !$user || !$user->authorise('core.admin')) {
+        // Joomla declares only the interface here; the redirect below belongs to the application class every site runs.
+        if (!$app instanceof CMSApplication || !$app->isClient('administrator') || !$user || !$user->authorise('core.admin')) {
             throw new \RuntimeException('Not allowed.', 403);
         }
 
