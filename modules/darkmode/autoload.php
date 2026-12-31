@@ -29,7 +29,7 @@ try {
     (static function (): void {
         $joomla = defined('_JEXEC');
         $classes = [
-            'DarkMode\\' => ['Assets', 'ColorRemap', 'ContrastReport', 'ContrastView', 'CssDiff', 'CssUrls', 'CustomizerCapture', 'DarkImages', 'Guard', 'HeadTags', 'HeaderToggle', 'InvalidSheet', 'Listener\\LoadDarkImages', 'Listener\\LoadHead', 'Listener\\LoadHeaderFields', 'LogLevel', 'Platform', 'Runtime', 'Scheme', 'SheetStore', 'SheetValidator', 'State', 'Toggle', 'Typed'],
+            'DarkMode\\' => ['Assets', 'ColorRemap', 'ContrastReport', 'ContrastView', 'CssDiff', 'CssUrls', 'CustomizerCapture', 'DarkImages', 'Guard', 'HeadTags', 'HeaderToggle', 'InvalidSheet', 'Listener\\LoadDarkImages', 'Listener\\LoadHead', 'Listener\\LoadHeaderFields', 'LogLevel', 'Platform', 'Runtime', 'Scheme', 'SheetStore', 'SheetValidator', 'State', 'Surfaces', 'Toggle', 'Typed'],
             ...($joomla
                 ? ['DarkMode\\Joomla\\' => ['Admin', 'HeaderModules', 'JoomlaPlatform']]
                 : ['DarkMode\\Wordpress\\' => ['HeadScript', 'HeaderItem', 'MissingTheme', 'OlderCopy', 'Privacy', 'SettingsPage', 'WordpressPlatform']]),
