@@ -14,7 +14,7 @@ sites="$target"
 
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
-cli="${PLAYWRIGHT_CLI:-$HOME/.claude/node_modules/.bin/playwright-cli}"
+cli="${PLAYWRIGHT_CLI:-playwright-cli}"
 session="darkmode-e2e"
 work="$(mktemp -d)"
 

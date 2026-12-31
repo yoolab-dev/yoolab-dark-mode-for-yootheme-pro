@@ -1,6 +1,6 @@
 # Dark Mode's own e2e lab: WordPress, Joomla 6 and Joomla 5.4, each with YOOtheme Pro. Local only;
 # every credential here is a throwaway. Start and install with ./setup.sh, remove with
-# `./compose.sh down -v`. Separate from page-builder/sandbox, so other sessions are not disturbed.
+# `./compose.sh down -v`. It has its own project name, volumes and ports, so it disturbs no other stack.
 #   WordPress http://localhost:8960 · Joomla 6 http://localhost:8961 · Joomla 5.4 http://localhost:8962
 #   (admin / yootheme-local-123)
 # Gap vs. a real site: fresh installs without content, no HTTPS, one shared database server.

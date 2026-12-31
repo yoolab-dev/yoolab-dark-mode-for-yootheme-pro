@@ -294,7 +294,7 @@ images. The new header option starts hidden. Needs PHP 8.3 or newer (see Changed
 - README: how to put the toggle in the header (the new setting, or a widget/module for other variants).
 - **Element picker:** the Color Scheme Toggle element moved from "Basic" to its own **Yoolab** section, where
   all of our elements are grouped, with a blue icon (#4f5bf0) to tell it apart from YOOtheme's.
-- **Author:** Lucas C.S. (https://github.com/lucascouts) in the WordPress plugin header and the
+- **Author:** now stated in the WordPress plugin header and the
   Joomla manifest, which showed no author before.
 
 ## [0.8.0] - 2026-12-11
