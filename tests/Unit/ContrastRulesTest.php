@@ -147,3 +147,48 @@ it('lays a translucent colour over its surface channel by channel', function () 
 
     expect($found)->toBe(['.uk-card-primary .t' => ['#885c5e', '#204080', 1.78], '.uk-tile-muted .t' => ['#d2c3c3', '#c8dcf0', 1.21]]);
 });
+
+it('lays a see-through surface over the surface it is inside of, not over the page', function () {
+    // Worked out apart from this code. Half white over #222 is the grey 144.5 (#919191): white on it is 3.17:1. Half black over that is the
+    // grey 72.25 (#484848): white on it is 9.11:1 and #222 on it is 1.75:1. Over the white page the card would be white: 1:1 for white text.
+    $css = LIGHT_PAGE . '.uk-section-secondary{background:#222}.uk-card-default{background:rgba(255,255,255,.5)}'
+        . '.uk-section-secondary .uk-card-default .t{color:#fff}.uk-section-secondary .uk-card-default .btn{color:#fff;background:rgba(0,0,0,.5)}'
+        . '.uk-section-secondary .uk-card-default .uk-tile-muted{background:rgba(0,0,0,.5)}.uk-card-default .u{color:#fff}';
+
+    $pairs = [];
+    foreach (ContrastReport::report($css)['pairs'] as $p) {
+        $pairs[$p['selector']] = [$p['fg'], $p['bg'], $p['ratio'], $p['source']];
+    }
+
+    expect(array_intersect_key($pairs, array_flip([
+        '.uk-section-secondary .uk-card-default .t', '.uk-section-secondary .uk-card-default .btn',
+        '.uk-section-secondary .uk-card-default .uk-tile-muted (text)', '.uk-card-default .u', '.uk-card-default (text)',
+    ])))->toBe([
+        '.uk-section-secondary .uk-card-default .t' => ['#ffffff', '#919191', 3.17, 'on .uk-card-default'],
+        '.uk-section-secondary .uk-card-default .btn' => ['#ffffff', '#484848', 9.11, 'rule on .uk-card-default'],
+        '.uk-card-default .u' => ['#ffffff', '#ffffff', 1.0, 'on .uk-card-default'],
+        '.uk-card-default (text)' => ['#222222', '#ffffff', 15.91, 'inherits'],
+        '.uk-section-secondary .uk-card-default .uk-tile-muted (text)' => ['#222222', '#484848', 1.75, 'inherits'],
+    ]);
+});
+
+it('looks behind an element whose rule sets its own background to nothing', function (string $nothing) {
+    // White is 15.91:1 on #222 and 1.07:1 on #f7f7f7, the background the button has elsewhere in the sheet.
+    $css = LIGHT_PAGE . '.uk-button-default{background:#f7f7f7;color:#222}.uk-section-secondary{background:#222}'
+        . ".uk-section-secondary .uk-button-default.uk-active{{$nothing};color:#fff}.uk-button-default.x{{$nothing};color:#222}"
+        . ".uk-light .uk-button-default.y{{$nothing};color:#fff}.uk-section-secondary .uk-button-default.z{color:#fff}";
+
+    $pairs = [];
+    foreach (ContrastReport::report($css)['pairs'] as $p) {
+        if (str_contains($p['selector'], '.uk-button-default.')) {
+            $pairs[$p['selector']] = [$p['fg'], $p['bg'], $p['ratio'], $p['source']];
+        }
+    }
+
+    // ".y" is inside a context whose background the sheet does not have: nothing to measure. ".z" keeps the button's own background.
+    expect($pairs)->toBe([
+        '.uk-section-secondary .uk-button-default.uk-active' => ['#ffffff', '#222222', 15.91, 'on .uk-section-secondary'],
+        '.uk-button-default.x' => ['#222222', '#ffffff', 15.91, 'on page'],
+        '.uk-section-secondary .uk-button-default.z' => ['#ffffff', '#f7f7f7', 1.07, 'on .uk-button-default'],
+    ]);
+})->with(['background-color:transparent', 'background:transparent', 'background-color:rgba(0,0,0,0)', 'background:none', 'background:0 0', 'background:NONE']);

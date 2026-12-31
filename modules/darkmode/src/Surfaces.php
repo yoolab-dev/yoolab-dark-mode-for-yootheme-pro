@@ -13,7 +13,8 @@ namespace DarkMode;
  * The surface behind a text:
  * - the rule's own background (buttons, badges, labels), over the surface behind it;
  * - else the nearest selector compound with a known background (".uk-card-primary.uk-card-body" sits on
- *   ".uk-card-primary"; :where()/:is() unwrapped);
+ *   ".uk-card-primary"; :where()/:is() unwrapped). A rule that sets its own background to nothing starts at the next
+ *   compound, and a see-through surface is laid over the surface the rest of the selector names;
  * - else the page background, unless the selector depends on an inverse context (.uk-light, overlays) whose background
  *   is not in the sheet.
  * Text whose own rule paints a background the sheet cannot tell (gradient, image, var()) has no known surface.
@@ -55,7 +56,7 @@ final class Surfaces
     /** @var array<string, array<string, true>> per surface, the compounds whose text colour is set inside it */
     public readonly array $scoped;
 
-    /** @var array<string, Color> the backgrounds of simple compounds, over the page */
+    /** @var array<string, Color> the backgrounds of simple compounds, as the sheet has them */
     private readonly array $surfaces;
 
     /** @var list<array{0: string, 1: list<string>}> the same compounds with their classes and tags, the most specific first */
@@ -87,7 +88,7 @@ final class Surfaces
             foreach ($r['selectors'] as $s) {
                 $c = self::compounds($s);
                 if (count($c) === 1 && preg_match(self::STATE, $s) !== 1) {
-                    $surfaces[$c[0]] = self::over($bg, $this->page);
+                    $surfaces[$c[0]] = $bg;
                 }
             }
         }
@@ -120,7 +121,7 @@ final class Surfaces
                 if ($chain === []) {
                     continue;
                 }
-                $ctx = $this->under(...$chain);
+                $ctx = $this->under($chain);
                 if ($ctx !== null) {
                     $scoped[$ctx][$chain[0]] = true;
                 } elseif (self::pageWide($s, $chain)) {
@@ -139,8 +140,8 @@ final class Surfaces
             }
             foreach ($r['selectors'] as $s) {
                 if (preg_match(self::CONTAINER, self::compounds($s)[0] ?? '') === 1 && preg_match(self::INVERSE, $s) !== 1 && preg_match('/:(?:hover|focus|active)/', $s) !== 1) {
-                    $ctx = $this->under(...array_slice(self::compounds($s), 1));
-                    $containers[] = [$s, self::over($bg, $ctx !== null ? $this->surfaces[$ctx] : $this->page), $this->under(...self::compounds($s))];
+                    $ctx = $this->surface(array_slice(self::compounds($s), 1));
+                    $containers[] = [$s, self::over($bg, $ctx[1] ?? $this->page), $this->under(self::compounds($s))];
                 }
             }
         }
@@ -164,17 +165,19 @@ final class Surfaces
         $chain = self::compounds($selector);
         if ($own !== null && $own[3] > 0) {
             // A translucent background shows the surface behind it: the context's, else the page's.
-            $ctx = $this->under(...array_slice($chain, 1));
+            $ctx = $this->surface(array_slice($chain, 1));
             if ($own[3] < 1 && $ctx === null && preg_match(self::INVERSE, $selector) === 1) {
                 return null;
             }
 
-            return [self::over($own, $ctx !== null ? $this->surfaces[$ctx] : $this->page), $ctx !== null ? "rule on {$ctx}" : 'rule'];
+            return [self::over($own, $ctx[1] ?? $this->page), $ctx !== null ? "rule on {$ctx[0]}" : 'rule'];
         }
 
-        $ctx = $this->under(...$chain);
+        // A rule that makes its own background transparent shows what is behind the element, not the background its own
+        // compound has elsewhere in the sheet.
+        $ctx = $this->surface(self::transparent($decls) ? array_slice($chain, 1) : $chain);
         if ($ctx !== null) {
-            return [$this->surfaces[$ctx], "on {$ctx}"];
+            return [$ctx[1], "on {$ctx[0]}"];
         }
 
         return preg_match(self::INVERSE, $selector) !== 1 && preg_match('/\bhtml\b/', $selector) !== 1 ? [$this->page, 'on page'] : null;
@@ -189,7 +192,7 @@ final class Surfaces
     public function inherited(string $selector): array
     {
         $chain = self::compounds($selector);
-        if ($chain === [] || $this->under(...$chain) !== null || !self::pageWide($selector, $chain)) {
+        if ($chain === [] || $this->under($chain) !== null || !self::pageWide($selector, $chain)) {
             return [];
         }
 
@@ -204,14 +207,33 @@ final class Surfaces
         return $out;
     }
 
-    /** The surface a chain of compounds (subject first) sits on: the first compound that holds a known surface. */
-    private function under(string ...$chain): ?string
+    /**
+     * The surface a chain of compounds (subject first) sits on: the first compound that holds a known surface.
+     *
+     * @param list<string> $chain
+     */
+    private function under(array $chain): ?string
     {
-        foreach ($chain as $c) {
+        return $this->surface($chain)[0] ?? null;
+    }
+
+    /**
+     * The surface a chain of compounds (subject first) sits on, and its colour. A see-through surface shows what is
+     * behind it: the surface the rest of the chain names, else the page.
+     *
+     * @param list<string> $chain
+     *
+     * @return array{0: string, 1: Color}|null
+     */
+    private function surface(array $chain): ?array
+    {
+        foreach ($chain as $i => $c) {
             $have = array_flip(self::parts($c));
             foreach ($this->known as [$key, $need]) {
                 if (array_diff_key(array_flip($need), $have) === []) {
-                    return $key;
+                    $colour = $this->surfaces[$key];
+
+                    return [$key, $colour[3] < 1 ? self::over($colour, $this->surface(array_slice($chain, $i + 1))[1] ?? $this->page) : $colour];
                 }
             }
         }
@@ -345,6 +367,19 @@ final class Surfaces
         }
 
         return false;
+    }
+
+    /**
+     * The rule sets its own background to nothing: "transparent", a colour with an alpha of 0, or "none" (minified to
+     * "0 0").
+     *
+     * @param array<string, string> $decls
+     */
+    private static function transparent(array $decls): bool
+    {
+        $value = $decls['background-color'] ?? $decls['background'] ?? '';
+
+        return (self::colourOf($value)[3] ?? 1.0) == 0 || preg_match('/^(?:none|0 0)$|\btransparent\b/i', $value) === 1;
     }
 
     /** ":where(.a:not(.b)) > *" -> ".a:not(.b) > *" (nested parentheses kept). */

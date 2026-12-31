@@ -11,6 +11,10 @@ All notable changes to this project are documented here. The format follows
 - **Capture and Generate on a site where the folder for the captured sheets cannot be created:** the answer is the
   plugin's own message, which names the folder to make writable. PHP's own warning came with it: in the log, and on a
   site that shows PHP errors inside the answer, which the customizer then could not read.
+- **Check contrast, text on the wrong surface:** an element whose rule sets its own background to nothing (an outline
+  button in a toolbar, a field in a dark section) was measured against the background that element has elsewhere, and a
+  see-through surface inside another surface was laid over the page. Both are now measured against what is really
+  behind them, so some pairs leave the list and some new ones appear.
 
 ### Changed
 
