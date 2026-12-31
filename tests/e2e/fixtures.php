@@ -10,6 +10,8 @@
 //   everything - darkimages and header in one, for faults.py and works.py
 //   lightweight - synthetic on top of the site's real main sheet, as a captured style is: the diff
 //               must transfer less than the full sheet, which a few-rule sheet never does
+//   a11y      - keeps what is captured (the suite before left a real second style, or a generated one), sets the
+//               header option and gives the page ordinary content in the theme's four section styles
 //   cleanup   - remove state, files and the toggle test page (leaves the site as found)
 //
 // The synthetic sheet is not YOOtheme code: a YOOtheme-style header plus a few known colours the
@@ -26,8 +28,10 @@ $mode = $args[0] ?? 'reset';
 $platform = app(Platform::class);
 $themeId = (int) app(Config::class)->get('theme.id');
 
-$platform->store()->clear($themeId);
-$platform->clearState($themeId);
+if ($mode !== 'a11y') {
+    $platform->store()->clear($themeId);
+    $platform->clearState($themeId);
+}
 
 // Test page with both toggle variants (builder layout JSON in post_content, as YOOtheme stores it).
 $slug = 'darkmode-e2e-toggle';
@@ -52,7 +56,7 @@ if ($mode !== 'cleanup') {
         $node('darkmode_toggle', ['variant' => 'icon', 'id' => 'e2e-icon']),
         $node('darkmode_toggle', ['variant' => 'segmented', 'show_labels' => true, 'id' => 'e2e-segmented', 'label_light' => 'Claro']),
         ...(in_array($mode, ['darkimages', 'everything'], true) ? darkImageNodes($node, $imageDir, 'wp-content/uploads/darkmode-e2e') : []),
-    ])])])]);
+    ])])]), ...($mode === 'a11y' ? ordinaryNodes($node) : [])]);
     $id = wp_insert_post([
         'post_type' => 'page',
         'post_name' => $slug,
@@ -89,7 +93,7 @@ if (in_array($mode, ['synthetic', 'lowcontrast', 'darkimages', 'header', 'everyt
 $config = json_decode((string) get_theme_mod('config', '{}'), true) ?: [];
 $before = $config;
 unset($config['header']['darkmode_toggle'], $config['header']['darkmode_toggle_no_auto'], $config['mobile']['header']['darkmode_toggle']);
-if ($mode === 'header' || $mode === 'everything') {
+if (in_array($mode, ['header', 'everything', 'a11y'], true)) {
     $config['header']['darkmode_toggle'] = 'navbar:end';
     $config['mobile']['header']['darkmode_toggle'] = 'navbar-mobile:end';
 }
@@ -120,6 +124,28 @@ function darkImageNodes(callable $node, string $dir, string $rel): array
         $node('panel', ['title' => 'e2e panel', 'image' => "{$rel}/hero-light.jpg", 'darkmode_image' => "{$rel}/hero-dark.jpg", 'image_alt' => 'e2e-panel', 'image_width' => 400]),
         $node('image', ['image' => "{$rel}/hero-light.jpg", 'image_alt' => 'e2e-plain', 'image_width' => 200]),
     ];
+}
+
+/**
+ * Ordinary content for the a11y mode, once in each section style of the theme: a heading, text with a link and the text
+ * colours, a label, a field, the button styles and the card styles. Also in joomla-fixtures.php (kept in sync by hand).
+ */
+function ordinaryNodes(callable $node): array
+{
+    $text = '<p>Text with <a href="/">a link</a>, <span class="uk-text-muted">muted text</span>, <span class="uk-text-meta">meta text</span>,'
+        . ' <strong class="uk-text-emphasis">emphasis</strong>, <span class="uk-label">a label</span> and'
+        . ' <input class="uk-input uk-form-width-medium" type="text" aria-label="A field" value="typed text">.</p>';
+    $sections = [];
+    foreach (['default', 'muted', 'primary', 'secondary'] as $style) {
+        $sections[] = $node('section', ['style' => $style], [$node('row', [], [$node('column', [], [
+            $node('headline', ['content' => "Section {$style}", 'title_element' => 'h2']),
+            $node('text', ['content' => $text]),
+            $node('button', [], array_map(static fn(string $kind): array => $node('button_item', ['content' => "Button {$kind}", 'link' => '/', 'button_style' => $kind]), ['default', 'primary', 'secondary', 'danger', 'text'])),
+            ...array_map(static fn(string $kind): array => $node('panel', ['title' => "Card {$kind}", 'meta' => 'Meta text', 'content' => 'Text of the card.', 'link' => '/', 'panel_style' => "card-{$kind}"]), ['default', 'primary', 'secondary']),
+        ])])]);
+    }
+
+    return $sections;
 }
 
 /** The site's compiled main sheet without its "YOOtheme Pro … compiled" header comment. */

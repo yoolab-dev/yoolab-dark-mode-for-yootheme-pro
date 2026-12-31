@@ -86,7 +86,23 @@ tests/e2e/lab/compose.sh down -v   # removes the lab
    - the dark scheme renders the captured style (body colour differs from light);
    - the admin page shows the capture paired at once (no "still the captured one" warning);
    - the same route, replayed without the customizer's CSRF token, is refused and the capture stays.
-8. `fixtures reset` again, then `generate.e2e.js` (11 checks): the automatic variant, with no
+8. `fixtures a11y`, then `a11y.e2e.js`: the keyboard and assistive technology. The fixture keeps the style that
+   `customizer.e2e.js` just captured, sets the header option and gives the test page ordinary content in the theme's
+   four section styles: a heading, text with a link, muted and meta text, a label, a field, five button styles and
+   three card styles. The checks run at 1280 px and at 390 px, each on a new visitor's page:
+   - **without the plugin** (9 checks): the measure. What axe-core finds there, and where no outline shows the focus,
+     is the theme's or the content's: printed as `note`, never counted;
+   - **second style** (69 checks), in the light and in the dark style:
+     - the style is the one the visitor's system asks for, chosen before `<body>` is read;
+     - Tab reaches the same elements in the same order as without the plugin, and the focus shows on each as there;
+     - Tab reaches the three switches (header, icon, three buttons as one stop), each with a role, a name and its
+       state, and an outline shows the focus on each;
+     - axe-core, every rule it runs by default plus `target-size` (WCAG 2.2): nothing more than without the plugin.
+       In the dark style, what axe says about colours is the owner's to judge: printed as `note`;
+     - the keyboard alone: Tab to the header's switch, Enter sets Light, Space sets Dark, every switch says so and the
+       focus stays where it was and shows; Tab enters the three buttons at the chosen one, the right arrow chooses
+       Auto, Tab leaves the group and Shift+Tab comes back.
+9. `fixtures reset` again, then `generate.e2e.js` (11 checks): the automatic variant, with no
    second style:
    - the admin page offers "Generate automatically" before any capture, and shows a success message;
    - the front end links the generated sheet for the dark scheme;
@@ -96,7 +112,12 @@ tests/e2e/lab/compose.sh down -v   # removes the lab
    - in the customizer, *Settings → Dark Mode → Generate again* succeeds and shows the generated
      status; the sheet has about the main sheet's size and no relative `url()`;
    - the route, replayed without the customizer's CSRF token, is refused.
-9. `fixtures lowcontrast` (the synthetic sheet plus `.uk-text-emphasis` and `.uk-text-muted` near
+10. `fixtures a11y` again, then `a11y.e2e.js` on the **generated style** (35 checks), in the dark style: the same
+    checks as for a second style, and here the colours count, because the style is the plugin's work. A finding of axe
+    about colours fails the run when the page without the plugin has none at that element, or when the two colours are
+    closer there by more than 0.5 of ratio (the measure of the plugin's own contrast check). Known defects are listed
+    at the top of `a11y.e2e.js`, each with its reason; they are printed as `note` in every run.
+11. `fixtures lowcontrast` (the synthetic sheet plus `.uk-text-emphasis` and `.uk-text-muted` near
    black on its near-black page), then `contrast.e2e.js` (6 checks):
    - the admin page offers "Check contrast" and computes nothing until asked;
    - the report lists both pairs (`#151515` and `#202020` on `#101214`), with their selectors and
@@ -104,7 +125,7 @@ tests/e2e/lab/compose.sh down -v   # removes the lab
    - *Settings → Dark Mode → Check contrast* in the customizer gives the same total and pairs;
    - the check changes nothing (the alternate sheet is byte-identical);
    - the route, replayed without the customizer's CSRF token, is refused.
-10. `fixtures darkimages` (the synthetic sheet, plus generated solid-colour images and, on the test
+12. `fixtures darkimages` (the synthetic sheet, plus generated solid-colour images and, on the test
     page, an Image with a dark JPEG, an Image with the same light JPEG and a dark SVG, a Panel with a
     dark JPEG and an Image without a dark image), then `darkimages.e2e.js` (16 checks):
     - markup: each element carries its own dark image, resized by YOOtheme, with the dark WebP
@@ -114,7 +135,7 @@ tests/e2e/lab/compose.sh down -v   # removes the lab
       stays; the light files of swapped (lazy) images are never downloaded;
     - auto + OS light: no dark file is downloaded; switching to dark and back swaps live;
     - builder: editing the Image element shows *Dark Mode Image* right after *Image*, with its value.
-11. `fixtures header` (the synthetic sheet, plus the native header option set to *Navbar End* in
+13. `fixtures header` (the synthetic sheet, plus the native header option set to *Navbar End* in
     *Layout → Header* and *Layout → Mobile*), then `header.e2e.js` (9 checks):
     - one toggle per header in the page; on desktop and at 390 px each sits in its header, laid out
       as a navbar item, visible, with Auto offered; clicks cycle light > dark > auto (mobile: switch);
@@ -122,12 +143,12 @@ tests/e2e/lab/compose.sh down -v   # removes the lab
       with the DOM already switched.
     Every other fixture mode removes the header option again.
 
-WordPress total: 113 checks.
+WordPress total: 226 checks.
 
-Browser contexts in `front`, `lightweight`, `darkimages` and `header` use reduced motion, so a
+Browser contexts in `front`, `lightweight`, `a11y`, `darkimages` and `header` use reduced motion, so a
 switch applies synchronously and the checks can read the result right after a click.
 
-### Joomla (123 checks)
+### Joomla (236 checks)
 
 - `joomla-fixtures.php`: plain PHP with prepared `mysqli` inside the container. It uses the site's
   default YOOtheme style and a test article holding both toggles.
@@ -154,6 +175,7 @@ switch applies synchronously and the checks can read the result right after a cl
 - `customizer.e2e.js` (9 checks), `generate.e2e.js` (11 checks), `contrast.e2e.js` (6 checks) and
   `darkimages.e2e.js` (16 checks): the same files as on WordPress, on the default template style (the
   contrast report is shown under the styles table; the test images go to `images/darkmode-e2e/`).
+- `joomla-fixtures.php a11y` + `a11y.e2e.js` (9, 69 and 35 checks): the same file as on WordPress, on the test article.
 - `joomla-fixtures.php header` + `header.e2e.js` (9 checks): the same file as on WordPress; the option
   is written to the style's `config` param.
 
@@ -165,17 +187,24 @@ switch applies synchronously and the checks can read the result right after a cl
 
 - **Builder UI:** the element is inserted with "Add Element", not dragged from the library. Drag
   and drop goes through the same insert code in YOOtheme, but it is not exercised.
-- **axe in dark:** `color-contrast` is skipped on the synthetic sheet. Real-style contrast is the
-  site owner's palette, measured in `../../spike/`.
+- **Accessibility:** `a11y.e2e.js` looks at one page, in the lab's one YOOtheme style: the three switches and ordinary
+  content. Other elements, other styles and a real dark style of an owner's design are not exercised (the lab's style
+  has no dark variant, so the second style is another light one). A screen reader is not run: the checks read the
+  roles, names and states it would be given. In `front.e2e.js`, `color-contrast` stays off in dark, on the synthetic
+  sheet.
+- **Known defect of the generated style:** a see-through text colour on a surface that is dark in the main style
+  (UIkit's muted and meta text on primary and secondary sections and cards: white at 40 %) comes closer to its
+  surface, in the lab 3.47:1 → 2.46:1 and 3.71:1 → 2.53:1. `ColorRemap` maps each colour alone, without what is behind
+  it. *Check contrast* reports such pairs to the administrator.
 - **Visual fidelity on real styles:** this suite uses a synthetic sheet. Fidelity was measured in
   `../../spike/` with three real style pairs: 0.0 % pixel difference for the full-sheet swap.
 - **RTL:** covered by the `SheetStore` unit tests only (capture, generate and the lightweight diff).
 - **Contrast check precision:** the e2e checks two known pairs on a synthetic sheet. Recall against
   axe on real styles was measured in `../../spike/` (every axe regression found); whether each
   reported pair appears on a real page is not checked.
-- **Generated colours:** the e2e checks the page background and body text only. The colour remap
-  is checked by unit tests (byte-identical to the spike's JavaScript reference, contrast kept) and
-  was measured with axe on three real styles in `../../spike/`.
+- **Generated colours:** `generate.e2e.js` checks the page background and body text, `a11y.e2e.js` what axe measures
+  on the test page's content. The colour remap is checked by unit tests (byte-identical to the spike's JavaScript
+  reference, contrast kept) and was measured with axe on three real styles in `../../spike/`.
 - **Customizer capture with a style compiler rename:** if a YOOtheme update renames its internal
   Styler store, the panel shows an error and points to the admin page. That branch is not run.
 - **Real styles:** most of the suite uses the synthetic sheet; `customizer.e2e.js` captures a real
