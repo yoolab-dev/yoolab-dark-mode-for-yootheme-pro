@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Upgrade test on the lab's sites, the way a site owner does it:
 #   1. the published release FROM is installed and does its work (a page switches to a captured dark scheme);
+#      on Joomla the zip in dist/ is refused while the CMS says it is one patch older than the minimum of its own line,
+#      and the installer says what is needed;
 #   2. the zip in dist/ is installed over it: still active, layouts untouched, same page, new code running;
 #   3. a made-up later version is offered by the update file and installed by the CMS's own updater, and a
 #      package that does not match its checksum is refused.
@@ -8,14 +10,19 @@
 # github.com, Joomla through the update address in its database. Not covered: GitHub's own redirects.
 #
 # Usage: bin/build.sh all <version> && VERSION=<version> tests/e2e/upgrade.sh [wordpress|joomla|joomla54|all]
-#   FROM=0.11.4 (default) · needs gh to download that release
+#   FROM=0.12.0 (default) · needs gh to download that release
 set -euo pipefail
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 sites="${1:-all}"
 [[ "$sites" != all ]] || sites="wordpress joomla joomla54"
 version="${VERSION:-0.0.0-dev}"
-from="${FROM:-0.11.4}"
+from="${FROM:-0.12.0}"
+declare -A below=([joomla]=6.2.1 [joomla54]=5.4.11) # one patch below the minimum of the site's own Joomla line
+declare -A refusal=( # what the installer answers there: what the site runs and what is needed
+    [joomla]='needs Joomla 6.2.2 or newer (this site runs 6.2.1)'
+    [joomla54]='needs Joomla 5.4.12 or newer (this site runs 5.4.11)'
+)
 later=9.9.9
 repo=yoolab-dev/yoolab-dark-mode-for-yootheme-pro
 work="$(mktemp -d)"
@@ -23,7 +30,10 @@ fake=wp-content/mu-plugins/darkmode-github.php
 # shellcheck disable=SC2329 # called by the trap
 cleanup() {
     compose exec -T wordpress sh -c "rm -rf release-test $fake" || true
-    for site in joomla joomla54; do compose exec -T "$site" rm -rf release-test || true; done
+    for site in joomla joomla54; do
+        older "$site" 0 || true
+        compose exec -T "$site" rm -rf release-test || true
+    done
     for site in $sites; do python3 "$here/works.py" "$site" cleanup || true; done
     rm -rf "${work:?}"
 }
@@ -39,6 +49,14 @@ installed() { # <site>: version as the CMS sees it, and whether it is on
         echo "$(wp plugin get "$slug" --field=version) $(wp plugin get "$slug" --field=status)"
     else
         sql "$1" "SELECT CONCAT(JSON_UNQUOTE(JSON_EXTRACT(manifest_cache, '\$.version')), IF(enabled = 1, ' active', ' inactive')) FROM #__extensions WHERE element = 'darkmode' AND folder = 'system'"
+    fi
+}
+older() { # <joomla site> <1|0>: Joomla says it runs one patch below the plugin's minimum, or its own version again
+    local file=libraries/src/Version.php
+    if [[ "$2" == 1 ]]; then
+        compose exec -T "$1" sh -c "cp -p $file /tmp/darkmode-version && sed -i 's/PATCH_VERSION = .*;/PATCH_VERSION = ${below[$1]##*.};/' $file"
+    else
+        compose exec -T "$1" sh -c "[ ! -f /tmp/darkmode-version ] || { cp -p /tmp/darkmode-version $file && rm /tmp/darkmode-version; }"
     fi
 }
 layouts() { # <site>: a fingerprint of every saved page
@@ -84,6 +102,16 @@ for site in $sites; do
     check "$site $from does its work" works "$site"
     saved="$(setting "$site")"
     before="$(layouts "$site")"
+
+    if [[ "$site" != wordpress ]]; then
+        # Refused one patch below the minimum, accepted right after on the site's real version: same zip, same installer.
+        older "$site" 1
+        install_zip "$site" "$root/dist/$slug-$kind-$version.zip" || true
+        older "$site" 0
+        said="$(tr -s '[:space:]' ' ' <<<"$said")" # the Joomla CLI breaks its lines
+        check "$site on ${below[$site]}, below the minimum: the installer says what it runs and what is needed (${said:0:300})" has "$said" "${refusal[$site]}"
+        check "$site on ${below[$site]}: $version is refused, $from stays" [ "$(installed "$site")" = "$from active" ]
+    fi
 
     since="$(log_mark "$site")"
     install_zip "$site" "$root/dist/$slug-$kind-$version.zip"

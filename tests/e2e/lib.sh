@@ -29,15 +29,16 @@ has() { [[ "$1" == *"$2"* ]]; }
 lacks() { [[ "$1" != *"$2"* ]]; }
 finish() { echo "checks: $passed passed, $([[ $failed == 0 ]] && echo "none failed" || echo "with failures")"; exit "$failed"; }
 
-install_zip() { # <site> <zip on this machine>, through the CMS's own installer
+install_zip() { # <site> <zip on this machine>, through the CMS's own installer; $said is what the installer answered
+    said=
     if [[ "$1" == wordpress* ]]; then
         compose cp "$2" "$1:/var/www/html/plugin-test.zip" >/dev/null 2>&1
-        wp_on "$1" plugin install /var/www/html/plugin-test.zip --force --activate >/dev/null
+        said="$(compose exec -T "wp-cli${1#wordpress}" wp plugin install /var/www/html/plugin-test.zip --force --activate 2>&1)"
         compose exec -T "$1" rm -f plugin-test.zip
     else
         compose cp "$2" "$1:/var/www/html/tmp/plugin.zip" >/dev/null 2>&1
         compose exec -T "$1" chown -R www-data: tmp
-        compose exec -T -u www-data "$1" php cli/joomla.php extension:install --path=tmp/plugin.zip -n >/dev/null
+        said="$(compose exec -T -u www-data "$1" php cli/joomla.php extension:install --path=tmp/plugin.zip -n 2>&1)"
     fi
 }
 switch() { # <site> <on|off>; Joomla in the database, because 5.4 has no extension:enable command
