@@ -248,7 +248,8 @@ describe('SheetStore', function () {
     });
 
     it('keeps see-through text of a generated scheme as far from its surface as in the main style, in both directions of writing', function () {
-        // White at 40 % on #242427 is 3.69:1. Mapped alone it is #121212 at 40 % on #e9e9ed, 2.53:1; at 53.1 % it is 3.7:1.
+        // White at 40 % on #242427 is 3.69:1, 3.71:1 as a screen shows it. Mapped alone it is #121212 at 40 % on #e9e9ed, 2.53:1;
+        // at 53.3 % it is 3.72:1.
         $main = SHEET . sharedRules() . '.uk-section-secondary{background:#242427}.uk-section-secondary .uk-text-meta{color:rgba(255,255,255,.4)}';
         file_put_contents($this->dir . '/css/theme.1.css', $main);
         file_put_contents($this->dir . '/css/theme.1.rtl.css', $main . '.rtl{margin:0}');
@@ -256,9 +257,9 @@ describe('SheetStore', function () {
         $state = $this->store->generate(1, new DateTimeImmutable('2026-12-31T12:00:00Z'));
 
         expect((string) file_get_contents($this->store->altPath(1)))
-            ->toEndWith('.uk-section-secondary{background:#e9e9ed}.uk-section-secondary .uk-text-meta{color:rgba(18, 18, 18, 0.531)}')
+            ->toEndWith('.uk-section-secondary{background:#e9e9ed}.uk-section-secondary .uk-text-meta{color:rgba(18, 18, 18, 0.533)}')
             ->and((string) file_get_contents($this->store->altPath(1, true)))
-            ->toEndWith('.uk-section-secondary{background:#e9e9ed}.uk-section-secondary .uk-text-meta{color:rgba(18, 18, 18, 0.531)}.rtl{margin:0}')
+            ->toEndWith('.uk-section-secondary{background:#e9e9ed}.uk-section-secondary .uk-text-meta{color:rgba(18, 18, 18, 0.533)}.rtl{margin:0}')
             ->and($this->store->contrast($state)['total'])->toBe(0);
     });
 

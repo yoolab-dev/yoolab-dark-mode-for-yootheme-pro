@@ -95,7 +95,7 @@ final class SeeThroughText
             $alpha = $now[3];
             foreach ($selectors as $selector) {
                 foreach (self::behind($selector, $fromDecls, $toDecls, $main, $generated) as [$surface, $mapped]) {
-                    $want = Surfaces::contrast(Surfaces::over($was, $surface), $surface);
+                    $want = self::contrast($was, $surface)[1];
                     if ($want >= self::READABLE) {
                         $alpha = self::alpha([$now[0], $now[1], $now[2], $alpha], $mapped, $want);
                     }
@@ -138,6 +138,25 @@ final class SeeThroughText
     }
 
     /**
+     * The contrast of $text laid over $surface, twice: as the contrast check works it out, and as a screen shows it and
+     * axe measures it, with the mix rounded to whole steps of each channel. The two differ by a few hundredths, either
+     * way, so the main sheet is taken at the higher one and the generated sheet must reach it at the lower one.
+     *
+     * @param Color $text
+     * @param Color $surface
+     *
+     * @return array{0: float, 1: float} the lower and the higher
+     */
+    private static function contrast(array $text, array $surface): array
+    {
+        $mix = Surfaces::over($text, $surface);
+        $exact = Surfaces::contrast($mix, $surface);
+        $shown = Surfaces::contrast([round($mix[0]), round($mix[1]), round($mix[2]), 1.0], $surface);
+
+        return [min($exact, $shown), max($exact, $shown)];
+    }
+
+    /**
      * The text's own alpha when $text over $surface has the contrast $want; else the lowest alpha above it that has, in
      * the thousandths ColorRemap writes, and 1 when even the opaque colour has less.
      *
@@ -146,7 +165,7 @@ final class SeeThroughText
      */
     private static function alpha(array $text, array $surface, float $want): float
     {
-        $at = fn(float $alpha): float => Surfaces::contrast(Surfaces::over([$text[0], $text[1], $text[2], $alpha], $surface), $surface);
+        $at = fn(float $alpha): float => self::contrast([$text[0], $text[1], $text[2], $alpha], $surface)[0];
         if ($at($text[3]) >= $want) {
             return $text[3];
         }
