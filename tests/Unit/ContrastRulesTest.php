@@ -153,7 +153,8 @@ it('lays a see-through surface over the surface it is inside of, not over the pa
     // grey 72.25 (#484848): white on it is 9.11:1 and #222 on it is 1.75:1. Over the white page the card would be white: 1:1 for white text.
     $css = LIGHT_PAGE . '.uk-section-secondary{background:#222}.uk-card-default{background:rgba(255,255,255,.5)}'
         . '.uk-section-secondary .uk-card-default .t{color:#fff}.uk-section-secondary .uk-card-default .btn{color:#fff;background:rgba(0,0,0,.5)}'
-        . '.uk-section-secondary .uk-card-default .uk-tile-muted{background:rgba(0,0,0,.5)}.uk-card-default .u{color:#fff}';
+        . '.uk-section-secondary .uk-card-default .uk-tile-muted{background:rgba(0,0,0,.5)}.uk-card-default .u{color:#fff}'
+        . '.uk-section-secondary .uk-card-primary{background:rgba(0,0,0,.5)}.uk-card-primary{background:rgba(255,255,255,.5)}';
 
     $pairs = [];
     foreach (ContrastReport::report($css)['pairs'] as $p) {
@@ -163,12 +164,16 @@ it('lays a see-through surface over the surface it is inside of, not over the pa
     expect(array_intersect_key($pairs, array_flip([
         '.uk-section-secondary .uk-card-default .t', '.uk-section-secondary .uk-card-default .btn',
         '.uk-section-secondary .uk-card-default .uk-tile-muted (text)', '.uk-card-default .u', '.uk-card-default (text)',
+        '.uk-section-secondary .uk-card-primary (text)',
     ])))->toBe([
         '.uk-section-secondary .uk-card-default .t' => ['#ffffff', '#919191', 3.17, 'on .uk-card-default'],
         '.uk-section-secondary .uk-card-default .btn' => ['#ffffff', '#484848', 9.11, 'rule on .uk-card-default'],
         '.uk-card-default .u' => ['#ffffff', '#ffffff', 1.0, 'on .uk-card-default'],
         '.uk-card-default (text)' => ['#222222', '#ffffff', 15.91, 'inherits'],
         '.uk-section-secondary .uk-card-default .uk-tile-muted (text)' => ['#222222', '#484848', 1.75, 'inherits'],
+        // A container that is see-through itself lies over what is behind it, not over its own colour elsewhere in the sheet:
+        // half black over #222 is #111, and #222 on it is 1.19:1.
+        '.uk-section-secondary .uk-card-primary (text)' => ['#222222', '#111111', 1.19, 'inherits'],
     ]);
 });
 
@@ -191,4 +196,22 @@ it('looks behind an element whose rule sets its own background to nothing', func
         '.uk-button-default.x' => ['#222222', '#ffffff', 15.91, 'on page'],
         '.uk-section-secondary .uk-button-default.z' => ['#ffffff', '#f7f7f7', 1.07, 'on .uk-button-default'],
     ]);
-})->with(['background-color:transparent', 'background:transparent', 'background-color:rgba(0,0,0,0)', 'background:none', 'background:0 0', 'background:NONE']);
+})->with(['background-color:transparent', 'background:transparent', 'background-color:rgba(0,0,0,0)', 'background-color:rgba(255,255,255,0)', 'background:none', 'background:0 0', 'background:NONE']);
+
+it('measures a see-through background of its own only where the sheet names what is behind it', function () {
+    // A tenth of white over #1e87f0 is #3593f2, and white on it is 3.18:1; over an inverse context alone there is nothing to lay it over.
+    $css = LIGHT_PAGE . '.uk-card-primary{background:#1e87f0}.uk-light .a{background:rgba(255,255,255,.1);color:#fff}.uk-light .b{background:#333;color:#fff}'
+        . '.uk-card-primary .uk-light .c{background:rgba(255,255,255,.1);color:#fff}';
+
+    $pairs = [];
+    foreach (ContrastReport::report($css)['pairs'] as $p) {
+        if (str_contains($p['selector'], '.uk-light')) {
+            $pairs[$p['selector']] = [$p['fg'], $p['bg'], $p['ratio'], $p['source']];
+        }
+    }
+
+    expect($pairs)->toBe([
+        '.uk-light .b' => ['#ffffff', '#333333', 12.63, 'rule'],
+        '.uk-card-primary .uk-light .c' => ['#ffffff', '#3593f2', 3.18, 'rule on .uk-card-primary'],
+    ]);
+});

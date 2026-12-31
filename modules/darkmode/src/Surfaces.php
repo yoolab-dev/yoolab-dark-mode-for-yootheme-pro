@@ -19,7 +19,9 @@ namespace DarkMode;
  *   is not in the sheet.
  * Text whose own rule paints a background the sheet cannot tell (gradient, image, var()) has no known surface.
  *
- * Part of the port of spike/contrast/report.mjs (see ContrastReport): the same operations in the same order.
+ * Part of the port of spike/contrast/report.mjs (see ContrastReport): the same operations in the same order. Two
+ * cases leave the reference, which gave false pairs there: a rule that sets its own background to nothing, and a
+ * see-through surface inside another surface.
  *
  * @phpstan-import-type Color from ColorRemap
  * @phpstan-type Rule array{selectors: list<string>, decls: array<string, string>, media: string}

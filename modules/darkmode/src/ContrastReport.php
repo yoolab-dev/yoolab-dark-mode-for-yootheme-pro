@@ -22,7 +22,8 @@ namespace DarkMode;
  * Minimum 4.5:1, or 3:1 for headings (WCAG 2 AA).
  *
  * Port of spike/contrast/report.mjs (the reference, validated against axe): same operations in the
- * same order, so both give the same pairs (tests/fixtures/contrast.*).
+ * same order, so both give the same pairs (tests/fixtures/contrast.*), but for the two cases Surfaces
+ * names, where the reference measures against the wrong surface.
  *
  * @phpstan-import-type Color from ColorRemap
  * @phpstan-type Pair array{selector: string, fg: string, bg: string, ratio: float, min: float, pass: bool, source: string}
