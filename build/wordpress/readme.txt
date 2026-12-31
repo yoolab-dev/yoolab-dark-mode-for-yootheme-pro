@@ -1,7 +1,7 @@
 === Yoolab Dark Mode for YOOtheme Pro ===
 Contributors: adioskid
 Tags: dark mode, color scheme, yootheme, accessibility, theme switcher
-Requires at least: 6.7
+Requires at least: 7.2
 Tested up to: 7.2
 Requires PHP: 8.4
 Stable tag: {{VERSION}}
