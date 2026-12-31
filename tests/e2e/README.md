@@ -198,10 +198,10 @@ switch applies synchronously and the checks can read the result right after a cl
   has no dark variant, so the second style is another light one). A screen reader is not run: the checks read the
   roles, names and states it would be given. In `front.e2e.js`, `color-contrast` stays off in dark, on the synthetic
   sheet.
-- **Known defect of the generated style:** a see-through text colour on a surface that is dark in the main style
-  (UIkit's muted and meta text on primary and secondary sections and cards: white at 40 %) comes closer to its
-  surface, in the lab 3.47:1 → 2.46:1 and 3.71:1 → 2.53:1. `ColorRemap` maps each colour alone, without what is behind
-  it. *Check contrast* reports such pairs to the administrator.
+- **See-through text of the generated style:** `a11y.e2e.js` measures UIkit's muted and meta text on primary and
+  secondary sections and cards with axe (white at 40 % in the main style): it may not come closer to its surface than
+  on the page without the plugin by more than 0.5. Pairs under 3:1 in the main style are not corrected by
+  `SeeThroughText` and are not on the test page.
 - **Visual fidelity on real styles:** this suite uses a synthetic sheet. Fidelity was measured in
   `../../spike/` with three real style pairs: 0.0 % pixel difference for the full-sheet swap.
 - **RTL:** covered by the `SheetStore` unit tests only (capture, generate and the lightweight diff).

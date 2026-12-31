@@ -160,8 +160,8 @@ final class SheetStore
     }
 
     /**
-     * Generates the alternate scheme from the main style on disk (automatic variant, ColorRemap):
-     * a light main style gets a dark scheme, a dark one a light scheme. Paired at once.
+     * Generates the alternate scheme from the main style on disk (automatic variant: ColorRemap, then
+     * SeeThroughText): a light main style gets a dark scheme, a dark one a light scheme. Paired at once.
      *
      * @throws InvalidSheet when the main sheet is missing or not a YOOtheme sheet
      * @throws \RuntimeException when the store directory cannot be written
@@ -173,13 +173,14 @@ final class SheetStore
         $rtlPath = $this->basePath($themeId, true);
         $rtl = is_file($rtlPath) ? $this->read($rtlPath) : null;
         $base = ColorRemap::isLight($css) ? Scheme::Light : Scheme::Dark;
+        $opposite = static fn(string $sheet): string => SeeThroughText::keep($sheet, ColorRemap::remap($sheet)['css']);
 
         return $this->write(
             $themeId,
             $base,
             State::GENERATED,
-            ColorRemap::remap($css)['css'],
-            $rtl === null ? null : ColorRemap::remap($rtl)['css'],
+            $opposite($css),
+            $rtl === null ? null : $opposite($rtl),
             hash('sha256', $css),
             $now,
         );

@@ -247,6 +247,31 @@ describe('SheetStore', function () {
             ->and($this->store->buildDiff($state)->lightweight)->toBeTrue();
     });
 
+    it('keeps see-through text of a generated scheme as far from its surface as in the main style, in both directions of writing', function () {
+        // White at 40 % on #242427 is 3.69:1. Mapped alone it is #121212 at 40 % on #e9e9ed, 2.53:1; at 53.1 % it is 3.7:1.
+        $main = SHEET . sharedRules() . '.uk-section-secondary{background:#242427}.uk-section-secondary .uk-text-meta{color:rgba(255,255,255,.4)}';
+        file_put_contents($this->dir . '/css/theme.1.css', $main);
+        file_put_contents($this->dir . '/css/theme.1.rtl.css', $main . '.rtl{margin:0}');
+
+        $state = $this->store->generate(1, new DateTimeImmutable('2026-12-31T12:00:00Z'));
+
+        expect((string) file_get_contents($this->store->altPath(1)))
+            ->toEndWith('.uk-section-secondary{background:#e9e9ed}.uk-section-secondary .uk-text-meta{color:rgba(18, 18, 18, 0.531)}')
+            ->and((string) file_get_contents($this->store->altPath(1, true)))
+            ->toEndWith('.uk-section-secondary{background:#e9e9ed}.uk-section-secondary .uk-text-meta{color:rgba(18, 18, 18, 0.531)}.rtl{margin:0}')
+            ->and($this->store->contrast($state)['total'])->toBe(0);
+    });
+
+    it('stores a second style as it was captured, see-through text included', function () {
+        $second = str_replace('#fff', '#121212', SHEET) . '.uk-section-secondary{background:#e9e9ed}.uk-section-secondary .uk-text-meta{color:rgba(18, 18, 18, 0.4)}';
+        file_put_contents($this->dir . '/css/theme.1.css', SHEET . '.uk-section-secondary{background:#242427}.uk-section-secondary .uk-text-meta{color:rgba(255,255,255,.4)}');
+
+        $this->store->captureCompiled(1, Scheme::Light, 'Dark', $second, $second . '.rtl{margin:0}', new DateTimeImmutable());
+
+        expect(file_get_contents($this->store->altPath(1)))->toBe($second)
+            ->and(file_get_contents($this->store->altPath(1, true)))->toBe($second . '.rtl{margin:0}');
+    });
+
     it('checks the contrast of the alternate sheet against the main one', function () {
         $dir = dirname(__DIR__) . '/fixtures';
         file_put_contents($this->dir . '/css/theme.1.css', SHEET . file_get_contents("{$dir}/contrast-main.css"));

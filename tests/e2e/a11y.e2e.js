@@ -13,12 +13,9 @@ async main => {
   const mode = 'MODE', before = BEFORE_JSON;
   const ours = '[data-darkmode-toggle]'; // a switch of the plugin
   // Known defects, each with its reason: [rule of axe, selector of the elements, why]. They are told in every run and not
-  // counted. Take a line out when the plugin has dealt with it.
-  const inverse = ['.uk-section-primary', '.uk-section-secondary', '.uk-card-primary', '.uk-card-secondary'];
-  const known = [
-    ['color-contrast', inverse.flatMap(on => [`${on} .uk-text-meta`, `${on} .uk-text-muted`]).join(', '),
-      'the generated style brings a see-through text colour closer to a surface that is dark in the main style (white at 40 % becomes dark at 40 %): ColorRemap maps each colour alone, without what is behind it'],
-  ];
+  // counted. Take a line out when the plugin has dealt with it. None now: the one about see-through text of a generated
+  // style on dark sections and cards left with SeeThroughText.
+  const known = [];
   // What axe says about colours. In a dark style of the owner's design that is the owner's to judge.
   const colours = ['color-contrast', 'link-in-text-block'];
   const sizes = { desktop: { width: 1280, height: 800 }, mobile: { width: 390, height: 800 } };

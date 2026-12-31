@@ -54,9 +54,9 @@ colour keeps its contrast ratio against the page background, now against the opp
 (a dark grey for dark mode, white for light mode). Hue and saturation are kept, so brand colours
 stay recognisable. Images, fonts and custom properties are left alone. It is a starting point:
 capture a designed style any time to replace it, and click **Generate again** after you change the
-main style. One known limit: a see-through text colour on a surface that is dark in your main style
-(muted and meta text on primary or secondary sections and cards) can come closer to that surface
-than it was. **Check contrast** lists these pairs.
+main style. See-through text (muted and meta text on primary or secondary sections and cards) is
+made a little less see-through where it would otherwise stand closer to its surface than in your
+main style.
 
 **From the admin page:**
 
@@ -205,7 +205,7 @@ Firefox and WebKit. The plugin may add its switches and nothing else. What it ch
 generated style: [`tests/e2e/README.md`](tests/e2e/README.md).
 
 **Mutation testing.** `composer mutate` changes the core and the update notice one detail at a time (`>` becomes `>=`, a
-call is removed) and runs the unit tests against each of some 3200 changes. The score is the share the tests noticed: 86 %
+call is removed) and runs the unit tests against each of some 3500 changes. The score is the share the tests noticed: 87 %
 today, and a run below the minimum in `tests/mutation/settings` fails. When it falls, a change came without a test that
 would notice it going wrong; the run names each change that got through. How to read it, and which ones are known to
 stay: [`tests/mutation/README.md`](tests/mutation/README.md). It runs before every push of plugin code, and CI runs
@@ -215,7 +215,7 @@ it in its own job.
 
 | Path | What |
 |---|---|
-| `modules/darkmode/` | CMS-neutral core: capture (`SheetStore`), automatic variant (`ColorRemap`), contrast check (`ContrastReport`, `ContrastView`), dark images (`DarkImages`, `Listener/LoadDarkImages`), customizer panel + `darkmode/{capture,generate,contrast}` routes (`CustomizerCapture`, `assets/customizer.js`), validation, state, head tags + logo CSS, `theme.head` listener, toggle element (`elements/darkmode_toggle`, `Toggle`), `assets/{head,toggle}.js` |
+| `modules/darkmode/` | CMS-neutral core: capture (`SheetStore`), automatic variant (`ColorRemap`, `SeeThroughText`), contrast check (`ContrastReport`, `Surfaces`, `ContrastView`), dark images (`DarkImages`, `Listener/LoadDarkImages`), customizer panel + `darkmode/{capture,generate,contrast}` routes (`CustomizerCapture`, `assets/customizer.js`), validation, state, head tags + logo CSS, `theme.head` listener, toggle element (`elements/darkmode_toggle`, `Toggle`), `assets/{head,toggle}.js` |
 | `modules/darkmode-wordpress/` | WordPress: uploads/option `Platform`, *Appearance → Dark Mode* page |
 | `modules/darkmode-joomla/` | Joomla: `images/darkmode` + `custom_data` `Platform`, per-style capture (`Admin`), options field (`Field/StylesField`) |
 | `build/wordpress/yoolab-dark-mode-for-yootheme-pro.php` | WordPress plugin entry file (stays inert unless YOOtheme Pro is the active theme) |

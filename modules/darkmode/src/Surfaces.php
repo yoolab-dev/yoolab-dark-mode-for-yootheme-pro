@@ -284,7 +284,7 @@ final class Surfaces
     /**
      * At-rules whose content is not on the screen: print, keyframes, a font face, a page box.
      *
-     * @param list<string> $atRules the at-rules a rule is inside of
+     * @param list<string> $atRules what a rule is inside of: at-rules, and selectors that count for nothing here
      */
     public static function unseen(array $atRules): bool
     {

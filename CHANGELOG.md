@@ -8,6 +8,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Generated scheme, see-through text:** muted and meta text on primary or secondary sections and cards (white at
+  40 % in YOOtheme's default style) came out closer to its surface than in the main style, 2.5:1 where the main style
+  has 3.7:1. A generated scheme now gives such text as much more opacity as it needs to stand as far from its surface
+  as in your main style, wherever that text can be read there (3:1 or more). No other colour changes. A scheme you
+  generated before keeps its colours until you click **Generate again**; a style you designed yourself is not touched.
 - **Capture and Generate on a site where the folder for the captured sheets cannot be created:** the answer is the
   plugin's own message, which names the folder to make writable. PHP's own warning came with it: in the log, and on a
   site that shows PHP errors inside the answer, which the customizer then could not read.
@@ -29,14 +34,11 @@ All notable changes to this project are documented here. The format follows
 - The code is now checked against WordPress's and Joomla's own code, on both Joomla lines, and for functions they have
   deprecated; it was checked against signatures written by hand. Where Joomla promises less than those signatures did,
   the code now checks what it gets. Nothing changes on your site.
-- README: a known limit of a generated scheme is now written down. A see-through text colour on a surface that is dark
-  in your main style (muted and meta text on primary or secondary sections and cards) can come closer to that surface
-  than it was. **Check contrast** lists these pairs; the scheme itself is as before.
 - Development: the browser checks now walk a page with the keyboard and run axe-core on it, without the plugin, with a
   second style and with the generated one, in Chrome, Firefox and WebKit. The plugin may add its switches and nothing
   else: no finding, no other stop of the Tab key, no lost focus outline.
-- Development: the unit tests are now tested themselves. `composer mutate` puts some 3200 small faults into the core
-  and the update notice, one at a time, and fails when the tests notice fewer than 86 % of them.
+- Development: the unit tests are now tested themselves. `composer mutate` puts some 3500 small faults into the core
+  and the update notice, one at a time, and fails when the tests notice fewer than 87 % of them.
 - Development: a deprecation or a notice now fails the unit tests on every PHP, not only on the newest one. The test
   lab has two more sites, WordPress on PHP 8.6 and Joomla 6 on PHP 8.5; the browser checks and the fault test run on
   all five and fail when PHP reports anything about the plugin. The lab's images and the one of the mutation run get

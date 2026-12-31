@@ -34,8 +34,9 @@ raise it when the score has risen by a whole percent.
 |---|---|---|---|---|---|
 | 2026-12-31, first | 3208 | 2144 | 568 | 496 | 66.83 % |
 | 2026-12-31, with tests for the capture routes, the store's files, the colour maths, the diff and the switch | 3208 | 2786 | 286 | 136 | 86.85 % |
+| 2026-12-31, with the surfaces of the contrast check in a class of their own (`Surfaces`) and the see-through text of a generated scheme (`SeeThroughText`) | 3502 | 3080 | 286 | 136 | 87.95 % |
 
-"Noticed" includes the mutants that made a test run forever and were stopped (18, then 26).
+"Noticed" includes the mutants that made a test run forever and were stopped (18, then 26, then 34).
 
 The first run found three classes no unit test ran at all: the routes that take a posted style (`CustomizerCapture`),
 the table of the contrast check (`ContrastView`) and the listener that puts the sheets into the page (`LoadHead`).
@@ -62,7 +63,10 @@ seven languages, every position, every property, each limit at its edge). Of the
 `ColorRemap::fromOklch()`, for a lightness no colour of a sheet has, and 6 are branches no test reaches yet
 (`ContrastReport` 3, `DarkImages` 2, `ColorRemap` 1).
 
-**Survived, 286.** Read by group on 2026-12-31, not one by one:
+**Survived, 286.** Read by group on 2026-12-31, not one by one. The numbers are those of the second run; in the
+third, the row `ContrastReport` is `Surfaces` 82 and `ContrastReport` 23, `ColorRemap` has 63, and `SeeThroughText`
+has 21: casts, `>=` or `>` where two ratios would have to be equal to the last digit, a `preg_split` that fails, and
+the limit of 3:1 itself, a constant (2 more among the not covered).
 
 | Where | Mutants | What they are |
 |---|---|---|
