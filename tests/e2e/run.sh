@@ -30,7 +30,7 @@ if [[ "$target" == all ]]; then
     side_by_side "$here/run.sh" wordpress joomla joomla54 wordpress-php86 joomla-php85
     exit
 fi
-cli="${PLAYWRIGHT_CLI:-$HOME/.claude/node_modules/.bin/playwright-cli}"
+cli="${PLAYWRIGHT_CLI:-playwright-cli}"
 browser="${BROWSER:-chrome}" # the one $cli drives: a11y.e2e.js fails when it runs in another
 session="darkmode-e2e-$target"
 work="$(mktemp -d)"
