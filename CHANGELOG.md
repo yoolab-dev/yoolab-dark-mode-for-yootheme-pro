@@ -24,6 +24,8 @@ All notable changes to this project are documented here. The format follows
 - **WordPress 7.2 or newer is required** (it was 6.7): only the newest WordPress version is supported from now on. A
   site below it keeps the version it has and gets no more updates of this plugin, security fixes included, until
   WordPress is updated. Joomla (5.4.12 on Joomla 5, 6.2.2 on Joomla 6) and PHP 8.4 stay.
+- **Joomla:** the update is no longer offered to a site on Joomla 6.0 or 6.1, lines Joomla no longer maintains; such a
+  site was offered it and then refused by the installer.
 - The code is now checked against WordPress's and Joomla's own code, on both Joomla lines, and for functions they have
   deprecated; it was checked against signatures written by hand. Where Joomla promises less than those signatures did,
   the code now checks what it gets. Nothing changes on your site.

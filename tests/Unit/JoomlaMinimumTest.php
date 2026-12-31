@@ -73,7 +73,8 @@ it('is offered by the update file on the maintained lines, and on no other', fun
         expect($offered($joomla))->toBeTrue("offered on {$joomla}");
     }
     // 7.0.0: the installer lets a new line in, the update file waits until a release was tested there.
-    foreach (['4.4.14', '5.3.9', '7.0.0', '16.2.0'] as $joomla) {
+    // 6.0 and 6.1: lines Joomla no longer maintains; the installer would refuse them anyway.
+    foreach (['4.4.14', '5.3.9', '5.40.1', '6.0.3', '6.1.4', '7.0.0', '16.2.0'] as $joomla) {
         expect($offered($joomla))->toBeFalse("not offered on {$joomla}");
     }
 });
