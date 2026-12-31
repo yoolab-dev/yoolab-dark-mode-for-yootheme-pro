@@ -36,6 +36,10 @@
     ],
     "test": "taskset -c 0-7 pest --testsuite=Unit",
     "test:js": "taskset -c 0-7 node --test tests/js/*.test.mjs",
+    "mutate": [
+      "Composer\\Config::disableProcessTimeout",
+      "taskset -c 0-7 tests/mutation/run.sh"
+    ],
     "check": [
       "@lint",
       "@analyse",

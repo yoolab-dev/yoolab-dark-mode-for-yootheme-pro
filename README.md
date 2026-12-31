@@ -162,6 +162,7 @@ Uninstall*) removes its state and the captured sheets. YOOtheme's own files are 
 composer install            # dev tools from composer.lock (pint, phpstan, pest)
 npm ci                      # axe-core for the browser checks (package-lock.json)
 composer check              # pint --test, phpstan level 10 (PHP 8.4 syntax), pest (Unit), node --test (head.js)
+composer mutate             # do the unit tests notice a wrong core? About two minutes, see below
 bin/build.sh all 0.12.0      # dist/: both zips, their update files and SBOMs, SHA256SUMS; attach all of it to every
                             # release; reproducible: same commit, same bytes
 tests/e2e/lab/setup.sh      # once: WordPress, Joomla 6 and Joomla 5.4 with YOOtheme Pro (commercial, so never in CI)
@@ -178,6 +179,13 @@ opengrep scan --config p/php --config p/javascript --config p/secrets \
 ```
 
 `gitleaks` runs as a pre-commit hook, configured in `.pre-commit-config.yaml`.
+
+**Mutation testing.** `composer mutate` changes the core and the update notice one detail at a time (`>` becomes `>=`, a
+call is removed) and runs the unit tests against each of some 3200 changes. The score is the share the tests noticed: 86 %
+today, and a run below the minimum in `tests/mutation/settings` fails. When it falls, a change came without a test that
+would notice it going wrong; the run names each change that got through. How to read it, and which ones are known to
+stay: [`tests/mutation/README.md`](tests/mutation/README.md). It runs before every push of plugin code, and CI runs
+it in its own job.
 
 ## Layout
 

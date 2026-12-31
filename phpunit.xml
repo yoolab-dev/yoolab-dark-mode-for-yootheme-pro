@@ -21,6 +21,7 @@
     <source>
         <include>
             <directory>modules/darkmode/src</directory>
+            <file>modules/darkmode-wordpress/src/Updates.php</file>
         </include>
     </source>
 </phpunit>
