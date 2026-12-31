@@ -275,7 +275,8 @@ final class SheetStore
 
     private function ensureDir(): void
     {
-        if (!is_dir($this->storeDir) && !mkdir($this->storeDir, 0o755, true) && !is_dir($this->storeDir)) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir -- CMS-neutral core shared with Joomla; the plugin's own upload dir
+        // Silenced: the failure is told below, in words an administrator can act on, and PHP's own warning would break the JSON answer.
+        if (!is_dir($this->storeDir) && !@mkdir($this->storeDir, 0o755, true) && !is_dir($this->storeDir)) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir -- CMS-neutral core shared with Joomla; the plugin's own upload dir
             throw new \RuntimeException(sprintf('Unable to create the %s folder: check that the uploads (WordPress) or images (Joomla) folder is writable.', basename($this->storeDir))); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- exception text, escaped where it is printed
         }
     }

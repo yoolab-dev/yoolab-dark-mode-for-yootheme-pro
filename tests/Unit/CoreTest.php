@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/../Support/temp-dir.php';
+
 use DarkMode\ColorRemap;
 use DarkMode\ContrastReport;
 use DarkMode\CssDiff;
@@ -28,22 +30,6 @@ function sharedRules(): string
     }
 
     return $css;
-}
-
-function tempDir(): string
-{
-    $dir = sys_get_temp_dir() . '/darkmode-test-' . bin2hex(random_bytes(4));
-    mkdir($dir . '/css', 0o755, true);
-
-    return $dir;
-}
-
-function removeDir(string $dir): void
-{
-    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST) as $f) {
-        $f->isDir() ? rmdir($f->getPathname()) : unlink($f->getPathname());
-    }
-    rmdir($dir);
 }
 
 function state(Scheme $base = Scheme::Light, ?string $alt = null, ?string $baseHash = null): State

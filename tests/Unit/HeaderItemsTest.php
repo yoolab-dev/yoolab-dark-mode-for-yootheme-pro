@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../Support/header-doubles.php';
+require_once __DIR__ . '/../Support/temp-dir.php';
 
 use DarkMode\HeaderToggle;
 use DarkMode\Joomla\HeaderModules;

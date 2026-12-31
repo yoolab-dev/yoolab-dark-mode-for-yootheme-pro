@@ -19,6 +19,13 @@ namespace YOOtheme {
             {
                 return $this->values[$key] ?? $default;
             }
+
+            public function set(string $index, mixed $value): static
+            {
+                $this->values[$index] = $value;
+
+                return $this;
+            }
         }
     }
 
@@ -28,9 +35,17 @@ namespace YOOtheme {
             /** @var array<string, mixed> */
             public array $set = [];
 
+            /** @var array<string, object> what get() answers: YOOtheme's own entries, put there by a test */
+            public array $objects = [];
+
             public function set(string $name, mixed $value): void
             {
                 $this->set[$name] = $value;
+            }
+
+            public function get(string $name): ?object
+            {
+                return $this->objects[$name] ?? null;
             }
         }
     }
