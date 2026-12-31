@@ -150,6 +150,9 @@ namespace DarkMode\Tests {
         /** @var list<array{0: string, 1: string, 2: array<string, scalar|null>}> */
         public array $logged = [];
 
+        /** The generation whose hint was dismissed on this site; 0: none. */
+        public int $dismissed = 0;
+
         public function __construct(private readonly SheetStore $store, public ?State $state = null, public bool $can = true) {}
 
         public function store(): SheetStore
@@ -175,6 +178,16 @@ namespace DarkMode\Tests {
         public function canCapture(): bool
         {
             return $this->can;
+        }
+
+        public function dismissedGeneration(): int
+        {
+            return $this->dismissed;
+        }
+
+        public function dismissGeneration(int $generation): void
+        {
+            $this->dismissed = $generation;
         }
 
         public function locale(): string

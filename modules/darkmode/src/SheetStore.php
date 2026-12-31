@@ -13,6 +13,17 @@ namespace DarkMode;
  */
 final class SheetStore
 {
+    /**
+     * The generation of generate(), kept in the state of every scheme it makes. Raise it when a new version would give
+     * an existing site better colours: a scheme of an older generation stays as it is (colours that visitors see change
+     * only when the owner acts), and the panel says once that "Generate again" is worth a click
+     * (State::wantsNewGeneration()).
+     *
+     * 0: up to 0.12.0, which kept no generation. 1: see-through text stays as far from its surface as in the main
+     * style (SeeThroughText).
+     */
+    public const GENERATION = 1;
+
     public function __construct(
         private readonly string $themeCssDir,
         private readonly string $storeDir,
@@ -183,6 +194,7 @@ final class SheetStore
             $rtl === null ? null : $opposite($rtl),
             hash('sha256', $css),
             $now,
+            self::GENERATION,
         );
     }
 
@@ -204,7 +216,7 @@ final class SheetStore
         return ContrastReport::check($main, $alt, $limit);
     }
 
-    private function write(int $themeId, Scheme $base, string $style, string $css, ?string $rtl, ?string $baseHash, \DateTimeImmutable $now): State
+    private function write(int $themeId, Scheme $base, string $style, string $css, ?string $rtl, ?string $baseHash, \DateTimeImmutable $now, int $generation = 0): State
     {
         SheetValidator::validate($css);
         SheetValidator::validateLocalFonts($css);
@@ -226,7 +238,7 @@ final class SheetStore
 
         $hash = hash('sha256', $css);
 
-        return new State($base, $themeId, $style, $now->format(DATE_ATOM), $hash, $baseHash ?? $hash, $rtl !== null);
+        return new State($base, $themeId, $style, $now->format(DATE_ATOM), $hash, $baseHash ?? $hash, $rtl !== null, generation: $generation);
     }
 
     /** Removes the captured files (used by "Remove alternate scheme" and on uninstall). */

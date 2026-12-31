@@ -25,6 +25,9 @@ final class WordpressPlatform implements Platform
 
     public const LEGACY_OPTION = 'darkmode';
 
+    /** The generation whose hint to generate again was dismissed (a number). Read on the plugin's own screens only: not autoloaded. */
+    public const DISMISSED_OPTION = 'yoolab_darkmode_dismissed_generation';
+
     private ?SheetStore $store = null;
 
     public function store(): SheetStore
@@ -85,6 +88,16 @@ final class WordpressPlatform implements Platform
     public function canCapture(): bool
     {
         return current_user_can('edit_theme_options');
+    }
+
+    public function dismissedGeneration(): int
+    {
+        return Typed::int(get_option(self::DISMISSED_OPTION, 0));
+    }
+
+    public function dismissGeneration(int $generation): void
+    {
+        update_option(self::DISMISSED_OPTION, $generation, false);
     }
 
     public function locale(): string

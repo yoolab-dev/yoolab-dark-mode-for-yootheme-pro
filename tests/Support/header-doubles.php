@@ -110,6 +110,13 @@ namespace DarkMode\Tests {
             return true;
         }
 
+        public function dismissedGeneration(): int
+        {
+            return 0;
+        }
+
+        public function dismissGeneration(int $generation): void {}
+
         public function log(string $level, string $event, array $fields = []): void {}
     }
 

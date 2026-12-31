@@ -12,6 +12,9 @@
 //               must transfer less than the full sheet, which a few-rule sheet never does
 //   a11y      - keeps what is captured (the suite before left a real second style, or a generated one), sets the
 //               header option and gives the page ordinary content in the theme's four section styles
+//   oldgenerated - reset, then a scheme generated from the main style and stored the way 0.12.0 stored it (no
+//               generation), nothing dismissed; plus a second administrator and an editor, who may not change the
+//               plugin's settings (darkmode-e2e-admin, darkmode-e2e-editor)
 //   cleanup   - remove state, files and the toggle test page (leaves the site as found)
 //
 // The synthetic sheet is not YOOtheme code: a YOOtheme-style header plus a few known colours the
@@ -31,6 +34,18 @@ $themeId = (int) app(Config::class)->get('theme.id');
 if ($mode !== 'a11y') {
     $platform->store()->clear($themeId);
     $platform->clearState($themeId);
+    // The hint to generate again: not dismissed. By name: upgrade.sh runs this file with 0.12.0, whose classes do not know it.
+    delete_option('yoolab_darkmode_dismissed_generation');
+}
+
+// The other users of the oldgenerated mode: there only, gone with every other mode.
+const E2E_USERS = ['darkmode-e2e-admin' => 'administrator', 'darkmode-e2e-editor' => 'editor'];
+require_once ABSPATH . 'wp-admin/includes/user.php';
+foreach (array_keys(E2E_USERS) as $login) {
+    $user = get_user_by('login', $login);
+    if ($user && $mode !== 'oldgenerated') {
+        wp_delete_user($user->ID);
+    }
 }
 
 // Test page with both toggle variants (builder layout JSON in post_content, as YOOtheme stores it).
@@ -87,6 +102,21 @@ if (in_array($mode, ['synthetic', 'lowcontrast', 'darkimages', 'header', 'everyt
 
     unlink("{$src}/theme.{$themeId}.css");
     rmdir($src);
+}
+
+if ($mode === 'oldgenerated') {
+    // Today's generator writes the sheet (the hint follows the state alone); the state loses the one field 0.12.0 did not store.
+    $state = $platform->store()->generate($themeId, new DateTimeImmutable());
+    update_option('yoolab_darkmode', array_diff_key($state->toArray(), ['generation' => 0]), true);
+    foreach (E2E_USERS as $login => $role) {
+        if (!get_user_by('login', $login)) {
+            $made = wp_insert_user(['user_login' => $login, 'user_pass' => 'yootheme-local-123', 'user_email' => "{$login}@example.test", 'role' => $role]);
+            if (is_wp_error($made)) {
+                fwrite(STDERR, "user {$login}: " . $made->get_error_message() . "\n");
+                exit(1);
+            }
+        }
+    }
 }
 
 // Native header option: set only in header mode, removed by every other mode (YOOtheme's theme config).

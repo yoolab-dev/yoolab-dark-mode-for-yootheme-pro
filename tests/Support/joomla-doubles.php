@@ -31,6 +31,28 @@ namespace Joomla\CMS {
     }
 }
 
+namespace Joomla\CMS\Log {
+    if (!class_exists(Log::class)) {
+        /** Keeps what the adapter logs, for a test to read. */
+        class Log
+        {
+            public const ERROR = 8;
+
+            public const WARNING = 16;
+
+            public const INFO = 64;
+
+            /** @var list<array{0: string, 1: int, 2: string}> */
+            public static array $added = [];
+
+            public static function add(string $entry, int $priority = self::INFO, string $category = ''): void
+            {
+                self::$added[] = [$entry, $priority, $category];
+            }
+        }
+    }
+}
+
 namespace Joomla\CMS\Application {
     if (!interface_exists(CMSApplicationInterface::class)) {
         interface CMSApplicationInterface {}

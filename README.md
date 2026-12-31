@@ -58,6 +58,11 @@ main style. See-through text (muted and meta text on primary or secondary sectio
 made a little less see-through where it would otherwise stand closer to its surface than in your
 main style.
 
+An update of the plugin never generates again by itself: your visitors keep the colours they have.
+When a new version would give a scheme you generated earlier better colours, the admin page and the
+customizer panel say so once. Click **Generate again** to get them, or **Dismiss** on the admin page
+to keep what you have; either way the hint is gone for every administrator.
+
 **From the admin page:**
 
 1. In the customizer, pick or design the alternate style and save it.
@@ -152,9 +157,11 @@ choose. Joomla logs to the `darkmode` category, which your Joomla log configurat
 **Stored data:** WordPress keeps the state in the autoloaded option `yoolab_darkmode` (named `darkmode`
 up to 0.10.1; moved automatically on first use). Joomla keeps it in the plugin's own
 `#__extensions.custom_data`; two administrators saving at the same time never overwrite each other.
+A dismissed hint to generate again is kept once per site, as a plain number: in the option
+`yoolab_darkmode_dismissed_generation` on WordPress, beside the state in `custom_data` on Joomla.
 
 **Uninstall:** deleting the plugin (WordPress: *Plugins → Delete*; Joomla: *Extensions → Manage →
-Uninstall*) removes its state and the captured sheets. YOOtheme's own files are never touched.
+Uninstall*) removes all of that and the captured sheets. YOOtheme's own files are never touched.
 
 **Not yet:** a toggle as a menu item (planned for v2).
 

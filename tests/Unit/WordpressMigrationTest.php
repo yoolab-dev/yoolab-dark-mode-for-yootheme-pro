@@ -150,10 +150,13 @@ it('logs an ERROR naming the files it could not write back', function () {
         ->and($log)->not->toContain('legacy_copy_data_kept');
 });
 
-it('uninstall removes the option and the sheets', function () {
+it('uninstall removes the options and the sheets', function () {
+    update_option(WordpressPlatform::DISMISSED_OPTION, 1);
     runUninstall();
 
     expect(get_option(WordpressPlatform::OPTION, null))->toBeNull()
+        ->and(get_option(WordpressPlatform::DISMISSED_OPTION, null))->toBeNull()
+        ->and($GLOBALS['wp']['options'])->toBe([])
         ->and(is_dir($this->uploads . '/darkmode'))->toBeFalse();
 });
 
@@ -169,7 +172,7 @@ it('uninstall keeps everything while an older copy is still installed', function
 it('uninstall cleans every site of a multisite network', function () {
     $second = migrationUploads();
     wpReset($this->uploads, ['multisite' => true, 'sites' => [
-        1 => ['uploads' => $this->uploads, 'options' => [WordpressPlatform::OPTION => ['states' => []]]],
+        1 => ['uploads' => $this->uploads, 'options' => [WordpressPlatform::OPTION => ['states' => []], WordpressPlatform::DISMISSED_OPTION => '1']],
         2 => ['uploads' => $second, 'options' => [WordpressPlatform::OPTION => ['states' => []], 'blogname' => 'B']],
     ]]);
 
@@ -224,3 +227,21 @@ it('uninstall removes a never-moved old option only when it is this plugin\'s st
     runUninstall();
     expect(get_option(WordpressPlatform::LEGACY_OPTION))->toBe('someone else');
 });
+
+it('keeps the dismissed hint in an option of its own, one for the site, beside the state', function () {
+    $platform = new WordpressPlatform();
+    expect($platform->dismissedGeneration())->toBe(0);
+
+    $platform->dismissGeneration(2);
+
+    expect($platform->dismissedGeneration())->toBe(2)
+        ->and(get_option(WordpressPlatform::DISMISSED_OPTION))->toBe(2)
+        ->and(WordpressPlatform::DISMISSED_OPTION)->toBe('yoolab_darkmode_dismissed_generation')
+        ->and(get_option(WordpressPlatform::OPTION))->toBe(['states' => ['1' => ['style' => 'fuse']]]);
+});
+
+it('reads the dismissed generation as WordPress hands it out, and anything that is no number as none', function (mixed $stored, int $dismissed) {
+    update_option(WordpressPlatform::DISMISSED_OPTION, $stored);
+
+    expect((new WordpressPlatform())->dismissedGeneration())->toBe($dismissed);
+})->with(['text from the database' => ['2', 2], 'a number' => [1, 1], 'other text' => ['yes', 0], 'a list' => [[1], 0], 'false' => [false, 0]]);

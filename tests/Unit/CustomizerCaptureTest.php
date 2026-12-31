@@ -50,7 +50,7 @@ describe('capture route', function () {
 
         $alt = (string) file_get_contents($this->store->altPath(1));
         expect($response->status)->toBe(200)
-            ->and($response->json)->toBe(['state' => ['style' => 'Dark blue', 'capturedAt' => $this->platform->saved[0]->capturedAt, 'base' => 'light', 'lightweight' => false, 'rtl' => true, 'generated' => false]])
+            ->and($response->json)->toBe(['state' => ['style' => 'Dark blue', 'capturedAt' => $this->platform->saved[0]->capturedAt, 'base' => 'light', 'lightweight' => false, 'rtl' => true, 'generated' => false, 'generateAgain' => false]])
             ->and($alt)->toMatch('~^/\* YOOtheme Pro v5\.0\.60 compiled on \d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00 \(captured by Dark Mode\) \*/\n' . preg_quote(POSTED, '~') . '$~')
             ->and((string) file_get_contents($this->store->altPath(1, true)))->toEndWith('html{direction:rtl}')
             ->and($this->platform->saved)->toHaveCount(1)
@@ -326,7 +326,7 @@ describe('customizer panel', function () {
             ->and($metadata->set['script:darkmode-customizer'])->toBe(['src' => dirname(__DIR__, 2) . '/modules/darkmode/src/../assets/customizer.js', 'type' => 'module'])
             ->and(is_file($metadata->set['script:darkmode-customizer']['src']))->toBeTrue()
             // Inline in a <script>: no character of the style name may end the element.
-            ->and($metadata->set['script:darkmode-customizer-data'])->toBe('window.darkmodeCustomizer = {"state":{"style":"Night \u003C/script\u003E\u003Cb\u003E","capturedAt":"2026-12-10T12:00:00+00:00","base":"dark","lightweight":false,"rtl":true,"generated":false},"page":"' . adminPage() . '"};');
+            ->and($metadata->set['script:darkmode-customizer-data'])->toBe('window.darkmodeCustomizer = {"state":{"style":"Night \u003C/script\u003E\u003Cb\u003E","capturedAt":"2026-12-10T12:00:00+00:00","base":"dark","lightweight":false,"rtl":true,"generated":false,"generateAgain":false},"page":"' . adminPage() . '"};');
     });
 
     it('says so when nothing is captured yet', function () {

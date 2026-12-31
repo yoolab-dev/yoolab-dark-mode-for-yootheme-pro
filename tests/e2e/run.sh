@@ -145,6 +145,9 @@ suite customizer.e2e.js "$target" reset
 accessible "$target" second
 suite generate.e2e.js "$target" reset
 accessible "$target" generated
+for part in dismiss again panel; do # each on a scheme stored the way 0.12.0 stored it
+    suite notice.e2e.js "$target" oldgenerated "$part" -e "s#'PART'#'$part'#"
+done
 suite contrast.e2e.js "$target" lowcontrast
 suite darkimages.e2e.js "$target" darkimages
 suite header.e2e.js "$target" header

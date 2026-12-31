@@ -6,11 +6,13 @@ namespace DarkMode\Joomla;
 
 use DarkMode\InvalidSheet;
 use DarkMode\Scheme;
+use DarkMode\SheetStore;
 use DarkMode\Typed;
 
 /**
- * Capture / remove for one YOOtheme template style, called from the plugin's com_ajax handler after
- * the caller checked the CSRF token and the user's permission.
+ * Capture / remove for one YOOtheme template style, and the dismissal of the hint to generate again,
+ * called from the plugin's com_ajax handler after the caller checked the CSRF token and the user's
+ * permission.
  */
 final class Admin
 {
@@ -61,13 +63,14 @@ final class Admin
     }
 
     /**
-     * @param string $action "capture:<id>", "generate:<id>", "remove:<id>", "lightweight:<id>" or "full:<id>"
+     * @param string $action "capture:<id>", "generate:<id>", "remove:<id>", "lightweight:<id>", "full:<id>" or
+     *                       "dismiss:<id>" (the hint to generate again: for the whole site, from the row of that style)
      * @param mixed $base the submitted base scheme for that style
      * @return array{0: string, 1: string} [message type, message]
      */
     public function handle(string $action, mixed $base): array
     {
-        if (!preg_match('/^(capture|generate|remove|lightweight|full):(\d+)$/', $action, $m)) {
+        if (!preg_match('/^(capture|generate|remove|lightweight|full|dismiss):(\d+)$/', $action, $m)) {
             return ['error', 'Unknown action.'];
         }
 
@@ -93,6 +96,19 @@ final class Admin
 
         if ($m[1] === 'lightweight' || $m[1] === 'full') {
             return $this->lightweight($id, $styles[$id], $m[1] === 'lightweight');
+        }
+
+        if ($m[1] === 'dismiss') {
+            try {
+                $this->platform->dismissGeneration(SheetStore::GENERATION);
+            } catch (\RuntimeException $e) {
+                $this->platform->log('ERROR', 'hint_dismiss_failed', ['reason' => $e->getMessage()]);
+
+                return ['error', $e->getMessage()];
+            }
+            $this->platform->log('INFO', 'hint_dismissed', ['generation' => SheetStore::GENERATION]);
+
+            return ['message', 'The hint will not be shown again.'];
         }
 
         if ($m[1] === 'generate') {

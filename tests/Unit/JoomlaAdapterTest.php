@@ -9,12 +9,14 @@ require_once __DIR__ . '/../Support/joomla-doubles.php';
 use DarkMode\Joomla\Admin;
 use DarkMode\Joomla\JoomlaPlatform;
 use DarkMode\Scheme;
+use DarkMode\SheetStore;
 use DarkMode\State;
 use DarkMode\Tests\BareDatabase;
 use DarkMode\Tests\FakeContainer;
 use DarkMode\Tests\FakeDriver;
 use DarkMode\Tests\OtherApplication;
 use Joomla\CMS\Event\Plugin\AjaxEvent;
+use Joomla\CMS\Log\Log;
 use Joomla\Plugin\System\DarkMode\Extension\DarkMode;
 
 /** Joomla hands out its database without a declared type, and names without a declared string: the adapter checks both. */
@@ -114,6 +116,88 @@ describe('JoomlaPlatform', function () {
         expect($db->queries)->toHaveCount(4); // read, refused write, read again, write
         expect($db->queries[3]->parts)->toBe([['update', '`#__extensions`'], ['set', '`custom_data` = :json'], ['where', DARKMODE_ROW], ['where', '`custom_data` = :old']]);
         expect($db->queries[3]->bound)->toBe([':json' => '{"states":[]}', ':old' => $this->stored]);
+    });
+});
+
+describe('the dismissed hint to generate again', function () {
+    beforeEach(function () {
+        $this->state = new State(Scheme::Light, 9, State::GENERATED, '2026-12-10T12:00:00+00:00', str_repeat('a', 64), str_repeat('b', 64), false);
+        $this->states = (string) json_encode(['9' => $this->state->toArray()], JSON_UNESCAPED_SLASHES);
+        $this->stored = '{"states":' . $this->states . '}';
+        Log::$added = [];
+    });
+
+    it('is kept beside the states, once for the site, and written only while the row holds what was read', function () {
+        $db = joomlaDatabase(new FakeDriver());
+        $db->result = $this->stored;
+        $platform = new JoomlaPlatform();
+        expect($platform->dismissedGeneration())->toBe(0);
+
+        $platform->dismissGeneration(1);
+
+        expect($platform->dismissedGeneration())->toBe(1)
+            ->and($platform->state(9)?->toArray())->toBe($this->state->toArray());
+        expect($db->queries)->toHaveCount(2); // read, write
+        expect($db->queries[1]->parts)->toBe([['update', '`#__extensions`'], ['set', '`custom_data` = :json'], ['where', DARKMODE_ROW], ['where', '`custom_data` = :old']]);
+        expect($db->queries[1]->bound)->toBe([':json' => '{"states":' . $this->states . ',"dismissed_generation":1}', ':old' => $this->stored]);
+    });
+
+    it('stays when a state is saved or removed', function () {
+        $db = joomlaDatabase(new FakeDriver());
+        $db->result = '{"states":' . $this->states . ',"dismissed_generation":1}';
+        $platform = new JoomlaPlatform();
+        $platform->clearState(9);
+
+        expect($db->queries[1]->bound[':json'])->toBe('{"states":[],"dismissed_generation":1}')
+            ->and($platform->dismissedGeneration())->toBe(1);
+
+        $platform->saveState($this->state);
+        expect($db->queries[2]->bound[':json'])->toBe('{"states":' . $this->states . ',"dismissed_generation":1}');
+    });
+
+    it('counts as none when the row is empty or holds no number there', function (?string $stored) {
+        joomlaDatabase(new FakeDriver())->result = $stored;
+        expect((new JoomlaPlatform())->dismissedGeneration())->toBe(0);
+    })->with(['an empty row' => [null], 'no such field' => ['{"states":[]}'], 'text' => ['{"dismissed_generation":"yes"}'], 'a list' => ['{"dismissed_generation":[1]}']]);
+
+    it('is stored by the button in the row of a YOOtheme style, for the generator of this version', function () {
+        $db = joomlaDatabase(new FakeDriver());
+        $db->rows = [(object) ['id' => 9, 'title' => 'YOOtheme - Default']];
+        $db->result = $this->stored;
+        $platform = new JoomlaPlatform();
+
+        expect(new Admin($platform)->handle('dismiss:9', null))->toBe(['message', 'The hint will not be shown again.'])
+            ->and($platform->dismissedGeneration())->toBe(SheetStore::GENERATION)
+            ->and($platform->state(9)?->wantsNewGeneration($platform->dismissedGeneration()))->toBeFalse()
+            ->and(Log::$added)->toBe([['{"plugin":"darkmode","event":"hint_dismissed","generation":' . SheetStore::GENERATION . '}', Log::INFO, 'darkmode']]);
+    });
+
+    it('is not stored for anything but a YOOtheme style of the site', function (string $action, string $message) {
+        $db = joomlaDatabase(new FakeDriver());
+        $db->rows = [(object) ['id' => 9, 'title' => 'YOOtheme - Default']];
+        $db->result = $this->stored;
+        $platform = new JoomlaPlatform();
+
+        expect(new Admin($platform)->handle($action, null))->toBe(['error', $message])
+            ->and($platform->dismissedGeneration())->toBe(0)
+            ->and(Log::$added)->toBe([]);
+    })->with([
+        'another style' => ['dismiss:10', 'Not a YOOtheme Pro template style.'],
+        'no style' => ['dismiss', 'Unknown action.'],
+        'no number' => ['dismiss:x', 'Unknown action.'],
+        'more after the number' => ['dismiss:9;', 'Unknown action.'],
+    ]);
+
+    it('says so when another administrator keeps writing first', function () {
+        $db = joomlaDatabase(new FakeDriver());
+        $db->rows = [(object) ['id' => 9, 'title' => 'YOOtheme - Default']];
+        $db->result = $this->stored;
+        $db->affected = [0];
+        $message = 'Another administrator changed the Dark Mode settings at the same time. Reload the page and try again.';
+
+        expect(new Admin(new JoomlaPlatform())->handle('dismiss:9', null))->toBe(['error', $message])
+            ->and(array_column(Log::$added, 1))->toBe([Log::ERROR, Log::ERROR])
+            ->and(Log::$added[1][0])->toBe('{"plugin":"darkmode","event":"hint_dismiss_failed","reason":"' . $message . '"}');
     });
 });
 

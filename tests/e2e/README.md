@@ -22,8 +22,10 @@ tests/e2e/lab/compose.sh down -v   # removes the lab
 - `faults.py` breaks the installed copy, file by file and function by function, on the five sites, and checks what
   visitors and the administrator still see. `upgrade.sh` installs the last release, updates it and lets the CMS install
   a later one (WordPress, Joomla 6, Joomla 5.4); on Joomla it first checks that the installer refuses a site one patch
-  below the minimum of its line. `works.py` prepares a site for these and for a load test, and says when the plugin is
-  not installed.
+  below the minimum of its line. Before that it generates a scheme with the last release and updates: the stored scheme,
+  its file and the sheet visitors get must stay byte for byte, the hint to generate again must show, and "Generate
+  again" must end it and change the sheet. `works.py` prepares a site for these and for a load test, and says when the
+  plugin is not installed.
 
 ## What runs
 
@@ -108,13 +110,14 @@ tests/e2e/lab/compose.sh down -v   # removes the lab
      - the keyboard alone: Tab to the header's switch, Enter sets Light, Space sets Dark, every switch says so and the
        focus stays where it was and shows; Tab enters the three buttons at the chosen one, the right arrow chooses
        Auto, Tab leaves the group and Shift+Tab comes back.
-9. `fixtures reset` again, then `generate.e2e.js` (11 checks): the automatic variant, with no
+9. `fixtures reset` again, then `generate.e2e.js` (13 checks): the automatic variant, with no
    second style:
    - the admin page offers "Generate automatically" before any capture, and shows a success message;
    - the front end links the generated sheet for the dark scheme;
    - in dark, the page background is dark (luminance < 0.05) and the body text keeps its contrast;
    - the main style on disk is byte-identical to before;
    - the admin page says "generated" and offers "Generate again";
+   - a scheme generated now carries no hint to generate again, on the admin page and in the customizer;
    - in the customizer, *Settings → Dark Mode → Generate again* succeeds and shows the generated
      status; the sheet has about the main sheet's size and no relative `url()`;
    - the route, replayed without the customizer's CSRF token, is refused.
@@ -123,7 +126,19 @@ tests/e2e/lab/compose.sh down -v   # removes the lab
     about colours fails the run when the page without the plugin has none at that element, or when the two colours are
     closer there by more than 0.5 of ratio (the measure of the plugin's own contrast check). Known defects are listed
     at the top of `a11y.e2e.js`, each with its reason; they are printed as `note` in every run.
-11. `fixtures lowcontrast` (the synthetic sheet plus `.uk-text-emphasis` and `.uk-text-muted` near
+11. `fixtures oldgenerated`, then `notice.e2e.js`, three times (11, 7 and 6 checks): the hint to generate again. The
+    fixture generates a scheme and stores it the way 0.12.0 did, without a generation, with nothing dismissed, and adds
+    an administrator and a user who may sign in to the admin area but not change the plugin's settings (WordPress: an
+    editor; Joomla: the group Administrator). Every other fixture mode removes the two users again.
+    - **dismiss:** the admin page and the customizer panel carry the hint, in the same words, with "Generate again"
+      and "Dismiss" beside it; the user without the right is refused (403, for the right, not the token) and so is an
+      administrator without the CMS's token, and the hint stays; the other administrator sees it too; after "Dismiss"
+      it is gone, also after a reload, for the other administrator and in the panel, and the scheme is as it was;
+    - **again:** "Generate again" on the admin page generates and ends the hint, also after a reload, for the other
+      administrator and in the panel;
+    - **panel:** "Generate again" in the customizer panel ends it at once, also when the panel opens again and on the
+      admin page.
+12. `fixtures lowcontrast` (the synthetic sheet plus `.uk-text-emphasis` and `.uk-text-muted` near
    black on its near-black page), then `contrast.e2e.js` (6 checks):
    - the admin page offers "Check contrast" and computes nothing until asked;
    - the report lists both pairs (`#151515` and `#202020` on `#101214`), with their selectors and
@@ -131,7 +146,7 @@ tests/e2e/lab/compose.sh down -v   # removes the lab
    - *Settings → Dark Mode → Check contrast* in the customizer gives the same total and pairs;
    - the check changes nothing (the alternate sheet is byte-identical);
    - the route, replayed without the customizer's CSRF token, is refused.
-12. `fixtures darkimages` (the synthetic sheet, plus generated solid-colour images and, on the test
+13. `fixtures darkimages` (the synthetic sheet, plus generated solid-colour images and, on the test
     page, an Image with a dark JPEG, an Image with the same light JPEG and a dark SVG, a Panel with a
     dark JPEG and an Image without a dark image), then `darkimages.e2e.js` (16 checks):
     - markup: each element carries its own dark image, resized by YOOtheme, with the dark WebP
@@ -141,7 +156,7 @@ tests/e2e/lab/compose.sh down -v   # removes the lab
       stays; the light files of swapped (lazy) images are never downloaded;
     - auto + OS light: no dark file is downloaded; switching to dark and back swaps live;
     - builder: editing the Image element shows *Dark Mode Image* right after *Image*, with its value.
-13. `fixtures header` (the synthetic sheet, plus the native header option set to *Navbar End* in
+14. `fixtures header` (the synthetic sheet, plus the native header option set to *Navbar End* in
     *Layout → Header* and *Layout → Mobile*), then `header.e2e.js` (9 checks):
     - one toggle per header in the page; on desktop and at 390 px each sits in its header, laid out
       as a navbar item, visible, with Auto offered; clicks cycle light > dark > auto (mobile: switch);
@@ -149,12 +164,12 @@ tests/e2e/lab/compose.sh down -v   # removes the lab
       with the DOM already switched.
     Every other fixture mode removes the header option again.
 
-WordPress total: 226 checks.
+WordPress total: 252 checks.
 
 Browser contexts in `front`, `lightweight`, `a11y`, `darkimages` and `header` use reduced motion, so a
 switch applies synchronously and the checks can read the result right after a click.
 
-### Joomla (236 checks)
+### Joomla (262 checks)
 
 - `joomla-fixtures.php`: plain PHP with prepared `mysqli` inside the container. It uses the site's
   default YOOtheme style and a test article holding both toggles.
@@ -178,9 +193,11 @@ switch applies synchronously and the checks can read the result right after a cl
   - lightweight mode for one style builds its diff against that style's own base sheet;
   - capturing or removing for one style leaves the other one's state and files untouched.
   `cleanup` deletes the second style, its sheets and its captured files.
-- `customizer.e2e.js` (9 checks), `generate.e2e.js` (11 checks), `contrast.e2e.js` (6 checks) and
+- `customizer.e2e.js` (9 checks), `generate.e2e.js` (13 checks), `contrast.e2e.js` (6 checks) and
   `darkimages.e2e.js` (16 checks): the same files as on WordPress, on the default template style (the
   contrast report is shown under the styles table; the test images go to `images/darkmode-e2e/`).
+- `joomla-fixtures.php oldgenerated` + `notice.e2e.js` (11, 7 and 6 checks): the same file as on WordPress, in the row
+  of the default template style. After each look the options form is closed again, so the next user is not locked out.
 - `joomla-fixtures.php a11y` + `a11y.e2e.js` (9, 69 and 35 checks): the same file as on WordPress, on the test article.
 - `joomla-fixtures.php header` + `header.e2e.js` (9 checks): the same file as on WordPress; the option
   is written to the style's `config` param.
@@ -202,6 +219,10 @@ switch applies synchronously and the checks can read the result right after a cl
   secondary sections and cards with axe (white at 40 % in the main style): it may not come closer to its surface than
   on the page without the plugin by more than 0.5. Pairs under 3:1 in the main style are not corrected by
   `SeeThroughText` and are not on the test page.
+- **Hint to generate again:** in `notice.e2e.js` the old scheme is one generated now with its generation taken out, so
+  its colours are already the new ones; a scheme really generated by the last release is exercised by `upgrade.sh`,
+  over HTTP, in no browser. The customizer panel shows the hint and has no control to dismiss it. On Joomla one
+  dismissal hides the hint for every template style; no test has two styles with it.
 - **Visual fidelity on real styles:** this suite uses a synthetic sheet. Fidelity was measured in
   `../../spike/` with three real style pairs: 0.0 % pixel difference for the full-sheet swap.
 - **RTL:** covered by the `SheetStore` unit tests only (capture, generate and the lightweight diff).

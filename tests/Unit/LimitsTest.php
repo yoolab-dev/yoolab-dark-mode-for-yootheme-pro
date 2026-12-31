@@ -78,11 +78,12 @@ describe('State limits', function () {
     });
 
     it('stores every field under its own name', function () {
-        $state = new State(Scheme::Dark, 9, 'Night', '2026-12-10T12:00:00+00:00', str_repeat('a', 64), str_repeat('b', 64), true, true);
+        $state = new State(Scheme::Dark, 9, 'Night', '2026-12-10T12:00:00+00:00', str_repeat('a', 64), str_repeat('b', 64), true, true, 3);
 
         expect($state->toArray())->toBe([
             'base' => 'dark', 'theme_id' => 9, 'style' => 'Night', 'captured_at' => '2026-12-10T12:00:00+00:00',
             'alt_hash' => str_repeat('a', 64), 'base_hash_at_capture' => str_repeat('b', 64), 'has_rtl' => true, 'lightweight' => true,
+            'generation' => 3,
         ]);
     });
 
