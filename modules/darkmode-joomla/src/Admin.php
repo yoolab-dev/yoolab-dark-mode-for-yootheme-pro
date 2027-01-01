@@ -7,6 +7,7 @@ namespace DarkMode\Joomla;
 use DarkMode\InvalidSheet;
 use DarkMode\Scheme;
 use DarkMode\SheetStore;
+use DarkMode\Texts;
 use DarkMode\Typed;
 
 /**
@@ -16,7 +17,12 @@ use DarkMode\Typed;
  */
 final class Admin
 {
-    public function __construct(private readonly JoomlaPlatform $platform) {}
+    private readonly Texts $texts;
+
+    public function __construct(private readonly JoomlaPlatform $platform)
+    {
+        $this->texts = new Texts($platform->locale());
+    }
 
     /**
      * Site template styles that run YOOtheme Pro (parent theme or a child theme "yootheme_*").
@@ -71,13 +77,13 @@ final class Admin
     public function handle(string $action, mixed $base): array
     {
         if (!preg_match('/^(capture|generate|remove|lightweight|full|dismiss):(\d+)$/', $action, $m)) {
-            return ['error', 'Unknown action.'];
+            return ['error', $this->texts->get('Unknown action.')];
         }
 
         $id = (int) $m[2];
         $styles = self::styles();
         if (!isset($styles[$id])) {
-            return ['error', 'Not a YOOtheme Pro template style.'];
+            return ['error', $this->texts->get('Not a YOOtheme Pro template style.')];
         }
 
         if ($m[1] === 'remove') {
@@ -87,11 +93,11 @@ final class Admin
             } catch (\RuntimeException $e) {
                 $this->platform->log('ERROR', 'remove_failed', ['theme_id' => $id, 'reason' => $e->getMessage()]);
 
-                return ['error', $e->getMessage()];
+                return ['error', $this->texts->message($e->getMessage())];
             }
             $this->platform->log('INFO', 'removed', ['theme_id' => $id]);
 
-            return ['message', sprintf('Alternate scheme removed from "%s".', $styles[$id])];
+            return ['message', $this->texts->get('Alternate scheme removed from "%s".', $styles[$id])];
         }
 
         if ($m[1] === 'lightweight' || $m[1] === 'full') {
@@ -104,11 +110,11 @@ final class Admin
             } catch (\RuntimeException $e) {
                 $this->platform->log('ERROR', 'hint_dismiss_failed', ['reason' => $e->getMessage()]);
 
-                return ['error', $e->getMessage()];
+                return ['error', $this->texts->message($e->getMessage())];
             }
             $this->platform->log('INFO', 'hint_dismissed', ['generation' => SheetStore::GENERATION]);
 
-            return ['message', 'The hint will not be shown again.'];
+            return ['message', $this->texts->get('The hint will not be shown again.')];
         }
 
         if ($m[1] === 'generate') {
@@ -122,15 +128,15 @@ final class Admin
             $this->platform->saveState($state);
             $this->platform->log('INFO', 'captured', ['theme_id' => $id, 'base' => $scheme->value, 'alt_hash' => $state->version()]);
 
-            return ['message', sprintf('%s scheme captured for "%s". Now switch the customizer back to your main style and save it.', ucfirst($state->alt()->value), $styles[$id])];
+            return ['message', ucfirst($this->texts->get('%s scheme captured for "%s". Now switch the customizer back to your main style and save it.', $this->texts->get($state->alt()->value), $styles[$id]))];
         } catch (InvalidSheet $e) {
             $this->platform->log('WARN', 'capture_rejected', ['theme_id' => $id, 'reason' => $e->getMessage()]);
 
-            return ['error', $e->getMessage()];
+            return ['error', $this->texts->message($e->getMessage())];
         } catch (\RuntimeException $e) {
             $this->platform->log('ERROR', 'capture_failed', ['theme_id' => $id, 'reason' => $e->getMessage()]);
 
-            return ['error', $e->getMessage()];
+            return ['error', $this->texts->message($e->getMessage())];
         }
     }
 
@@ -146,15 +152,15 @@ final class Admin
             $this->platform->saveState($state);
             $this->platform->log('INFO', 'generated', ['theme_id' => $id, 'base' => $state->base->value, 'alt_hash' => $state->version()]);
 
-            return ['message', sprintf('%s scheme generated from "%s". Check it on the site; capture a designed style any time to replace it.', ucfirst($state->alt()->value), $title)];
+            return ['message', ucfirst($this->texts->get('%s scheme generated from "%s". Check it on the site; capture a designed style any time to replace it.', $this->texts->get($state->alt()->value), $title))];
         } catch (InvalidSheet $e) {
             $this->platform->log('WARN', 'generate_rejected', ['theme_id' => $id, 'reason' => $e->getMessage()]);
 
-            return ['error', $e->getMessage()];
+            return ['error', $this->texts->message($e->getMessage())];
         } catch (\RuntimeException $e) {
             $this->platform->log('ERROR', 'generate_failed', ['theme_id' => $id, 'reason' => $e->getMessage()]);
 
-            return ['error', $e->getMessage()];
+            return ['error', $this->texts->message($e->getMessage())];
         }
     }
 
@@ -167,7 +173,7 @@ final class Admin
     {
         $state = $this->platform->state($id);
         if (!$state) {
-            return ['error', sprintf('Capture an alternate scheme for "%s" first.', $title)];
+            return ['error', $this->texts->get('Capture an alternate scheme for "%s" first.', $title)];
         }
 
         $store = $this->platform->store();
@@ -177,16 +183,16 @@ final class Admin
             $this->platform->log('INFO', $on ? 'lightweight_built' : 'lightweight_off', ['theme_id' => $id, 'version' => $state->version()]);
 
             return ['message', $on
-                ? sprintf('Lightweight mode is on for "%s": the site now loads only the colour changes.', $title)
-                : sprintf('Lightweight mode is off for "%s": the site loads the full alternate sheet.', $title)];
+                ? $this->texts->get('Lightweight mode is on for "%s": the site now loads only the colour changes.', $title)
+                : $this->texts->get('Lightweight mode is off for "%s": the site loads the full alternate sheet.', $title)];
         } catch (InvalidSheet $e) {
             $this->platform->log('WARN', 'lightweight_rejected', ['theme_id' => $id, 'reason' => $e->getMessage()]);
 
-            return ['error', $e->getMessage()];
+            return ['error', $this->texts->message($e->getMessage())];
         } catch (\RuntimeException $e) {
             $this->platform->log('ERROR', 'lightweight_failed', ['theme_id' => $id, 'reason' => $e->getMessage()]);
 
-            return ['error', $e->getMessage()];
+            return ['error', $this->texts->message($e->getMessage())];
         }
     }
 }

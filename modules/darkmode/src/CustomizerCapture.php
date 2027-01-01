@@ -63,7 +63,7 @@ final class CustomizerCapture
 
         $this->metadata->set('script:darkmode-customizer-data', sprintf(
             'window.darkmodeCustomizer = %s;',
-            json_encode(['state' => $state === null ? null : self::summary($state, $this->platform), 'page' => defined('_JEXEC') ? 'System → Plugins → System - Yoolab Dark Mode for YOOtheme Pro' : 'Appearance → Dark Mode'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES),
+            json_encode(['state' => $state === null ? null : self::summary($state, $this->platform), 'page' => self::texts($this->platform)->get(defined('_JEXEC') ? 'System → Plugins → System - Yoolab Dark Mode for YOOtheme Pro' : 'Appearance → Dark Mode')], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES),
         ));
         $this->metadata->set('script:darkmode-customizer', [
             // A file path: YOOtheme turns it into the right URL.
@@ -76,7 +76,7 @@ final class CustomizerCapture
     public static function capture(Request $request, Response $response, Config $config, Platform $platform, StyleFontLoader $fonts): Response
     {
         if (!$platform->canCapture()) {
-            return $response->withStatus(403)->withJson(['message' => 'Insufficient User Rights.']);
+            return $response->withStatus(403)->withJson(['message' => self::texts($platform)->get('Insufficient User Rights.')]);
         }
 
         $themeId = Typed::int($config->get('theme.id'));
@@ -102,11 +102,11 @@ final class CustomizerCapture
         } catch (InvalidSheet $e) {
             $platform->log('WARN', 'capture_rejected', ['source' => 'customizer', 'theme_id' => $themeId, 'reason' => $e->getMessage()]);
 
-            return $response->withStatus(400)->withJson(['message' => $e->getMessage()]);
+            return $response->withStatus(400)->withJson(['message' => self::texts($platform)->message($e->getMessage())]);
         } catch (\RuntimeException $e) {
             $platform->log('ERROR', 'capture_failed', ['source' => 'customizer', 'theme_id' => $themeId, 'reason' => $e->getMessage()]);
 
-            return $response->withStatus(500)->withJson(['message' => $e->getMessage()]);
+            return $response->withStatus(500)->withJson(['message' => self::texts($platform)->message($e->getMessage())]);
         }
 
         $platform->log('INFO', 'captured', ['source' => 'customizer', 'theme_id' => $themeId, 'style' => $style, 'base' => $base->value, 'alt_hash' => $state->version()]);
@@ -118,7 +118,7 @@ final class CustomizerCapture
     public static function generate(Response $response, Config $config, Platform $platform): Response
     {
         if (!$platform->canCapture()) {
-            return $response->withStatus(403)->withJson(['message' => 'Insufficient User Rights.']);
+            return $response->withStatus(403)->withJson(['message' => self::texts($platform)->get('Insufficient User Rights.')]);
         }
 
         $themeId = Typed::int($config->get('theme.id'));
@@ -129,11 +129,11 @@ final class CustomizerCapture
         } catch (InvalidSheet $e) {
             $platform->log('WARN', 'generate_rejected', ['source' => 'customizer', 'theme_id' => $themeId, 'reason' => $e->getMessage()]);
 
-            return $response->withStatus(400)->withJson(['message' => $e->getMessage()]);
+            return $response->withStatus(400)->withJson(['message' => self::texts($platform)->message($e->getMessage())]);
         } catch (\RuntimeException $e) {
             $platform->log('ERROR', 'generate_failed', ['source' => 'customizer', 'theme_id' => $themeId, 'reason' => $e->getMessage()]);
 
-            return $response->withStatus(500)->withJson(['message' => $e->getMessage()]);
+            return $response->withStatus(500)->withJson(['message' => self::texts($platform)->message($e->getMessage())]);
         }
 
         $platform->log('INFO', 'generated', ['source' => 'customizer', 'theme_id' => $themeId, 'base' => $state->base->value, 'alt_hash' => $state->version()]);
@@ -145,13 +145,13 @@ final class CustomizerCapture
     public static function contrast(Response $response, Config $config, Platform $platform): Response
     {
         if (!$platform->canCapture()) {
-            return $response->withStatus(403)->withJson(['message' => 'Insufficient User Rights.']);
+            return $response->withStatus(403)->withJson(['message' => self::texts($platform)->get('Insufficient User Rights.')]);
         }
 
         $themeId = Typed::int($config->get('theme.id'));
         $state = $platform->state($themeId);
         if ($state === null || !$platform->store()->has($state)) {
-            return $response->withStatus(400)->withJson(['message' => 'Capture or generate an alternate scheme first.']);
+            return $response->withStatus(400)->withJson(['message' => self::texts($platform)->get('Capture or generate an alternate scheme first.')]);
         }
 
         try {
@@ -159,12 +159,17 @@ final class CustomizerCapture
         } catch (InvalidSheet $e) {
             $platform->log('WARN', 'contrast_rejected', ['source' => 'customizer', 'theme_id' => $themeId, 'reason' => $e->getMessage()]);
 
-            return $response->withStatus(400)->withJson(['message' => $e->getMessage()]);
+            return $response->withStatus(400)->withJson(['message' => self::texts($platform)->message($e->getMessage())]);
         }
 
         $platform->log('INFO', 'contrast_checked', ['source' => 'customizer', 'theme_id' => $themeId, 'pairs' => $check['total']]);
 
-        return $response->withJson($check + ['alt' => $state->alt()->value]);
+        return $response->withJson($check + ['alt' => self::texts($platform)->get($state->alt()->value)]);
+    }
+
+    private static function texts(Platform $platform): Texts
+    {
+        return new Texts($platform->locale());
     }
 
     /**

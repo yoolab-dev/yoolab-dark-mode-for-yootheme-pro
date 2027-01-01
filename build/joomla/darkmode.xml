@@ -5,7 +5,7 @@
     <authorEmail>hello@yoolab.dev</authorEmail>
     <authorUrl>https://yoolab.dev</authorUrl>
     <version>{{VERSION}}</version>
-    <description>Flash-free light/dark scheme switching for YOOtheme Pro, using a second style designed in the YOOtheme customizer.</description>
+    <description>PLG_SYSTEM_DARKMODE_XML_DESCRIPTION</description>
     <creationDate>{{DATE}}</creationDate>
     <copyright>(C) 2026 Yoolab</copyright>
     <license>MIT</license>
@@ -15,12 +15,13 @@
         <folder plugin="darkmode">services</folder>
         <folder>src</folder>
         <folder>modules</folder>
+        <folder>language</folder>
         <filename>autoload.php</filename>
     </files>
     <config>
         <fields name="params" addfieldprefix="DarkMode\Joomla\Field">
             <fieldset name="basic">
-                <field name="styles" type="Styles" label="Template styles" />
+                <field name="styles" type="Styles" label="PLG_SYSTEM_DARKMODE_STYLES_LABEL" />
             </fieldset>
         </fields>
     </config>

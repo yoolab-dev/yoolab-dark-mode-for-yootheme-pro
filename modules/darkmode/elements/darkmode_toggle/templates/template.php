@@ -8,6 +8,7 @@
 
 use DarkMode\Guard;
 use DarkMode\Platform;
+use DarkMode\Texts;
 use DarkMode\Toggle;
 
 use function YOOtheme\app;
@@ -35,7 +36,7 @@ $el = $this->el('div', [
 ]);
 
 $note = !empty($props['darkmode_inactive'])
-    ? '<div class="uk-text-meta uk-margin-small-top">Capture an alternate scheme in the plugin settings: until then this toggle is hidden on the site.</div>'
+    ? '<div class="uk-text-meta uk-margin-small-top">' . htmlspecialchars(new Texts(app(Platform::class)->locale())->get('Capture an alternate scheme in the plugin settings: until then this toggle is hidden on the site.'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</div>'
     : '';
 
 // YOOtheme's element builder escapes attributes; Toggle::markup() escapes every value.
