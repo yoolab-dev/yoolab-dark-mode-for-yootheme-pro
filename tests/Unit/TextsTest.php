@@ -21,6 +21,8 @@ namespace {
     use DarkMode\Translations;
     use YOOtheme\Translator;
 
+    require_once __DIR__ . '/../Support/language-files.php';
+
     const TEXT_MODULES = __DIR__ . '/../../modules';
 
     // YOOtheme's own words: it translates them itself, or leaves them in English in its own fields.
@@ -51,6 +53,7 @@ namespace {
             ...(glob(TEXT_MODULES . '/darkmode/src/*.php') ?: []),
             ...(glob(TEXT_MODULES . '/darkmode-joomla/src/*.php') ?: []),
             ...(glob(TEXT_MODULES . '/darkmode-joomla/src/Field/*.php') ?: []),
+            TEXT_MODULES . '/../build/joomla/src/Extension/DarkMode.php',
             TEXT_MODULES . '/darkmode/elements/darkmode_toggle/templates/template.php',
         ];
         foreach ($files as $file) {
@@ -81,6 +84,10 @@ namespace {
         ['pt-BR', 'pt_BR.json'],
         ['pt_PT', 'pt_BR.json'],
         ['pt', 'pt_BR.json'],
+        ['es_MX', 'es_ES.json'],
+        ['es-ES', 'es_ES.json'],
+        ['de_DE_formal', 'de_DE.json'],
+        ['de-AT', 'de_DE.json'],
         ['en_US', null],
         ['nl_NL', null],
         ['../pt', null],
@@ -103,7 +110,7 @@ namespace {
                 expect($given[0])->toBe($wanted[0]);
             }
         }
-    })->with(glob(TEXT_MODULES . '/darkmode/languages/*.json') ?: []);
+    })->with(glob(TEXT_MODULES . '/darkmode/languages/{pt_BR,es_ES,de_DE}.json', GLOB_BRACE) ?: []);
 
     it('translates, fills in the values, and leaves the rest in English', function () {
         $texts = new Texts('pt-BR');
@@ -153,31 +160,47 @@ namespace {
         new Translations($translator)->handle();
 
         expect($translator->files)->toBe($files);
-    })->with([['pt_BR', ['pt_BR.json']], ['en_US', []]]);
+    })->with([['pt_BR', ['pt_BR.json']], ['es_MX', ['es_ES.json']], ['de_DE', ['de_DE.json']], ['en_US', []]]);
 
-    it('ships every WordPress text translated, in the file WordPress reads', function () {
-        $source = (string) file_get_contents(__DIR__ . '/../../build/wordpress/yoolab-dark-mode-for-yootheme-pro.php');
-        foreach (glob(TEXT_MODULES . '/darkmode-wordpress/src/*.php') ?: [] as $file) {
-            $source .= file_get_contents($file);
+    it('ships every WordPress text in every language, in the file WordPress reads', function (string $locale) {
+        $texts = wordpressTexts(
+            __DIR__ . '/../../build/wordpress/yoolab-dark-mode-for-yootheme-pro.php',
+            ...(glob(TEXT_MODULES . '/darkmode-wordpress/src/*.php') ?: []),
+        );
+        $file = __DIR__ . "/../../build/wordpress/languages/yoolab-dark-mode-for-yootheme-pro-{$locale}";
+        $strings = poTexts("{$file}.po");
+
+        expect(count($texts))->toBeGreaterThan(40)->and(array_diff($texts, array_keys($strings)))->toBe([]);
+        foreach ($strings as $english => $text) {
+            expect(trim($text))->not->toBe('', $english)->and(placeholders($text))->toBe(placeholders($english));
         }
-        preg_match_all("/\\b(?:esc_html__|__)\\(\\s*'((?:[^'\\\\]|\\\\.)*+)'/", $source, $match);
+        $built = moTexts("{$file}.mo");
+        ksort($built);
+        ksort($strings);
+        expect($built)->toBe($strings); // msgfmt ran after the last change
+    })->with(['pt_BR', 'es_ES', 'de_DE']);
 
-        // A .mo file: a table of lengths and offsets for the English texts, one for the translations.
-        $mo = (string) file_get_contents(__DIR__ . '/../../build/wordpress/languages/yoolab-dark-mode-for-yootheme-pro-pt_BR.mo');
-        $head = unpack('Vmagic/Vrevision/Vcount/Venglish/Vtexts', $mo) ?: [];
-        $text = static function (int $table, int $i) use ($mo): string {
-            $at = unpack('Vlength/Voffset', $mo, $table + 8 * $i) ?: ['length' => 0, 'offset' => 0];
+    it('names every Joomla text in every language', function (string $tag, string $file) {
+        $folder = __DIR__ . '/../../build/joomla/language';
+        $english = parse_ini_file("{$folder}/en-GB/{$file}", false, INI_SCANNER_RAW) ?: [];
+        $texts = parse_ini_file("{$folder}/{$tag}/{$file}", false, INI_SCANNER_RAW) ?: [];
 
-            return substr($mo, $at['offset'], $at['length']);
-        };
-        $strings = [];
-        for ($i = 0; $i < $head['count']; $i++) {
-            $strings[$text($head['english'], $i)] = $text($head['texts'], $i);
+        expect($english)->not->toBe([])->and(array_keys($texts))->toBe(array_keys($english));
+        foreach ($texts as $key => $text) {
+            expect(trim($text))->not->toBe('', $key)->and(placeholders($text))->toBe(placeholders($english[$key]));
         }
+    })->with(['pt-BR', 'es-ES', 'de-DE'])->with(['plg_system_darkmode.ini', 'plg_system_darkmode.sys.ini']);
 
-        expect($match[1])->not->toBe([]);
-        foreach ($match[1] as $english) {
-            expect($strings[str_replace("\\'", "'", $english)] ?? '')->not->toBe('', $english);
+    it('stays English when a language file is damaged', function (string $content) {
+        // A language of this process alone: the runs of the mutation test use one folder at the same time.
+        $language = 'q' . chr(97 + intdiv(getmypid(), 26) % 26) . chr(97 + getmypid() % 26);
+        $file = TEXT_MODULES . "/darkmode/languages/{$language}_AA.json";
+        file_put_contents($file, $content);
+        try {
+            expect(new Texts("{$language}_AA")->get('Dismiss'))->toBe('Dismiss')
+                ->and(new Texts("{$language}_AA")->message('Unable to read a.css.'))->toBe('Unable to read a.css.');
+        } finally {
+            unlink($file);
         }
-    });
+    })->with(['empty' => [''], 'cut short' => ['{"Dismiss": "x'], 'no map' => ['7'], 'not a text' => ['{"Dismiss": ["x"]}']]);
 }

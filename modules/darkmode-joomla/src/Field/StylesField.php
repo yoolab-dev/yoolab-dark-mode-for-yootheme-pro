@@ -53,7 +53,7 @@ final class StylesField extends FormField
         $bold = static fn(string $english): string => '<strong>' . $t($english) . '</strong>';
         $html = '<p>' . sprintf($t('Quickest way: in the YOOtheme customizer of a template style, pick the alternate style (for example a dark style) in Style, then open %s and click Capture. Nothing is saved as your site style.'), $bold('Settings > Dark Mode')) . '</p>'
             . '<p>' . sprintf($t('Or from here: open the customizer, pick or design the alternate style and save it. Then click %s here, and switch the customizer back to your main style and save it.'), $bold('Capture current style')) . '</p>'
-            . '<div class="table-responsive"><table class="table align-middle" data-darkmode-styles><thead><tr><th scope="col">' . $t('Template style') . '</th><th scope="col">' . $t('Status') . '</th><th scope="col">' . $t('Main style is') . '</th><th scope="col"></th></tr></thead><tbody>';
+            . '<div class="table-responsive"><table class="table align-middle" data-darkmode-styles><thead><tr><th scope="col">' . $t('Template style') . '</th><th scope="col">' . $t('Alternate scheme') . '</th><th scope="col">' . $t('Main style is') . '</th><th scope="col"></th></tr></thead><tbody>';
 
         // Once per site: the hint to generate again, until an administrator dismisses it.
         $dismissed = $platform->dismissedGeneration();
@@ -160,7 +160,7 @@ final class StylesField extends FormField
                     ' <button type="submit" class="btn btn-danger btn-sm" formaction="%s" formmethod="post" formnovalidate name="darkmode_action" value="remove:%d">%s</button>',
                     $action,
                     $id,
-                    $t('Remove'),
+                    $t('Remove alternate scheme'),
                 );
             }
 

@@ -22,6 +22,15 @@ use DarkMode\Wordpress\MissingTheme;
 use DarkMode\Wordpress\OlderCopy;
 use YOOtheme\Application;
 
+// WordPress reads the .mo file of the exact language only: German (formal), Mexican Spanish and the like get ours.
+add_filter('load_textdomain_mofile', static function ($file, $domain) {
+    if ($domain !== 'yoolab-dark-mode-for-yootheme-pro' || !is_string($file) || is_file($file) || preg_match('/-(de|es|pt)_\w+\.mo$/D', $file, $language) !== 1) {
+        return $file;
+    }
+
+    return __DIR__ . '/languages/yoolab-dark-mode-for-yootheme-pro-' . ['de' => 'de_DE', 'es' => 'es_ES', 'pt' => 'pt_BR'][$language[1]] . '.mo';
+}, 10, 2);
+
 // First and on its own, so a release that breaks can still be replaced from the dashboard. Not in a WordPress.org build.
 if (is_file(__DIR__ . '/modules/darkmode-wordpress/src/Updates.php')) {
     require_once __DIR__ . '/modules/darkmode-wordpress/src/Updates.php';

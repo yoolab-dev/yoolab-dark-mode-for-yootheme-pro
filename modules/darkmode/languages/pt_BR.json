@@ -92,7 +92,7 @@
     "Or from here: open the customizer, pick or design the alternate style and save it. Then click %s here, and switch the customizer back to your main style and save it.": "Ou a partir daqui: abra o personalizador, escolha ou crie o estilo alternativo e salve. Depois clique aqui em %s, volte o personalizador para o seu estilo principal e salve.",
     "Capture current style": "Capturar estilo atual",
     "Template style": "Estilo do template",
-    "Status": "Status",
+    "Alternate scheme": "Esquema alternativo",
     "Main style is": "O estilo principal é",
     "No alternate scheme captured.": "Nenhum esquema alternativo capturado.",
     "%s scheme generated automatically on %s.": "Esquema %s gerado automaticamente em %s.",
@@ -106,7 +106,7 @@
     "Build the opposite scheme from this style: every colour keeps its contrast on the opposite background.": "Cria o esquema oposto a partir deste estilo: cada cor mantém o contraste, sobre o fundo oposto.",
     "Load only the colour changes (about 5–15 KB gzip instead of about 45 KB). Inverse sections can differ slightly.": "Carrega apenas as mudanças de cor (cerca de 5–15 KB com gzip, em vez de cerca de 45 KB). Seções com cores invertidas podem ficar um pouco diferentes.",
     "Use the full sheet": "Usar a folha de estilos completa",
-    "Remove": "Remover",
+    "Remove alternate scheme": "Remover esquema alternativo",
     "Main style scheme": "Esquema do estilo principal",
     "Contrast check: %s": "Verificação de contraste: %s",
     "The main style was saved again after the lightweight sheet was built: click \"Rebuild lightweight\". Re-capture if shared fonts or spacing changed.": "O estilo principal foi salvo novamente depois da criação da folha de estilos leve: clique em \"Recriar folha leve\". Capture de novo se fontes ou espaçamentos em comum mudaram.",
@@ -120,5 +120,7 @@
     "Text on background": "Texto sobre o fundo",
     "Contrast": "Contraste",
     "Main style": "Estilo principal",
-    "Where (CSS selectors)": "Onde (seletores CSS)"
+    "Where (CSS selectors)": "Onde (seletores CSS)",
+    "Not allowed.": "Não permitido.",
+    "Invalid security token. Reload the page and try again.": "Token de segurança inválido. Recarregue a página e tente novamente."
 }
