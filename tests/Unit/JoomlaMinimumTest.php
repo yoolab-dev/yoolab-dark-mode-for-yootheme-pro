@@ -26,18 +26,29 @@ function joomlaInstaller(string $joomla, string $type = 'install', string $langu
                         {
                             Factory::$messages[] = [$type, $message];
                         }
+                        public function getLanguage(): object
+                        {
+                            return new class () {
+                                public function load(string $extension, string $base): bool
+                                {
+                                    global $argv;
+                                    Language\Text::$texts = parse_ini_file("{$base}/language/{$argv[4]}/{$extension}.ini", false, INI_SCANNER_RAW);
+                                    return true;
+                                }
+                            };
+                        }
                     };
                 }
             }
         }
         namespace Joomla\CMS\Language {
-            /** Reads the package's own texts, as Joomla has by the time it runs the script. */
+            /** Knows no text until the script loads the package's own, as in Joomla's console; answers the key until then. */
             class Text
             {
+                public static array $texts = [];
                 public static function sprintf(string $key, string ...$values): string
                 {
-                    global $argv;
-                    return vsprintf(parse_ini_file(dirname($argv[3]) . "/language/{$argv[4]}/plg_system_darkmode.sys.ini", false, INI_SCANNER_RAW)[$key], $values);
+                    return vsprintf(self::$texts[$key] ?? $key, $values);
                 }
             }
         }

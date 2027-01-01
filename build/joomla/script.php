@@ -51,6 +51,9 @@ return new class () implements InstallerScriptInterface {
             return true;
         }
 
+        // Joomla's console looks for these texts beside the package's folder, not in it, and would show their keys.
+        Factory::getApplication()->getLanguage()->load('plg_system_darkmode.sys', __DIR__);
+
         $problems = [];
         if (PHP_VERSION_ID < 80400) {
             $problems[] = Text::sprintf('PLG_SYSTEM_DARKMODE_INSTALL_PHP', '8.4', PHP_VERSION);
@@ -66,7 +69,6 @@ return new class () implements InstallerScriptInterface {
             return true;
         }
 
-        // Joomla has loaded the package's own language files (language/, .sys.ini) by now, English first.
         Factory::getApplication()->enqueueMessage(
             htmlspecialchars(Text::sprintf('PLG_SYSTEM_DARKMODE_INSTALL_NEEDS', isset($problems[1]) ? Text::sprintf('PLG_SYSTEM_DARKMODE_INSTALL_BOTH', ...$problems) : $problems[0]), ENT_QUOTES, 'UTF-8'),
             'error',
