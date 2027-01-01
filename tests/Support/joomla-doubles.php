@@ -27,6 +27,22 @@ namespace Joomla\CMS {
             {
                 return $GLOBALS['joomla_test']['container'];
             }
+
+            /** The site's application: its language is English unless a test says otherwise. */
+            public static function getApplication(): object
+            {
+                return new class {
+                    public function getLanguage(): object
+                    {
+                        return new class {
+                            public function getTag(): string
+                            {
+                                return $GLOBALS['joomla_test']['language'] ?? 'en-GB';
+                            }
+                        };
+                    }
+                };
+            }
         }
     }
 }

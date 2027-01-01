@@ -9,6 +9,7 @@
  * License: MIT
  * License URI: https://opensource.org/license/mit
  * Text Domain: yoolab-dark-mode-for-yootheme-pro
+ * Domain Path: /languages
  * Requires at least: 7.2
  * Requires PHP: 8.4
  * Update URI: https://github.com/yoolab-dev/yoolab-dark-mode-for-yootheme-pro

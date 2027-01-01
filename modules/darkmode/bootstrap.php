@@ -27,6 +27,8 @@ return [
             CustomizerCapture::class => '@handle',
             // After YOOtheme's LoadCustomizerData (0), which loads the Header and Mobile panels.
             Listener\LoadHeaderFields::class => ['@handle', -5],
+            // Before YOOtheme sends its texts to the customizer (-20).
+            Translations::class => ['@handle', -10],
         ],
         // Per-element dark images; both listeners are no-ops below YOOtheme Pro 5.0.60.
         'builder.type' => [Listener\LoadDarkImages::class => '@type'],

@@ -36,6 +36,14 @@ class View
     public function el(string $name, array $attrs = [], $contents = false): View\HtmlElement {}
 }
 
+interface Translator
+{
+    public function getLocale(): string;
+
+    /** @param string|array<string, string> $resource */
+    public function addResource($resource, ?string $locale = null): self;
+}
+
 abstract class Event
 {
     /**

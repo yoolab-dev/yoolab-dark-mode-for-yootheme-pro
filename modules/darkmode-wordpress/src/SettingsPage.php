@@ -11,6 +11,7 @@ use DarkMode\Platform;
 use DarkMode\Scheme;
 use DarkMode\SheetStore;
 use DarkMode\State;
+use DarkMode\Texts;
 use DarkMode\Typed;
 use YOOtheme\Config;
 
@@ -55,11 +56,11 @@ final class SettingsPage
         } catch (InvalidSheet $e) {
             WordpressPlatform::write('WARN', 'capture_rejected', ['theme_id' => $themeId, 'reason' => $e->getMessage()]);
             // nosemgrep: php.symfony.security.audit.symfony-non-literal-redirect.symfony-non-literal-redirect -- notice code, fixed admin URL
-            $this->redirect('error', $e->getMessage());
+            $this->redirect('error', $this->texts()->message($e->getMessage()));
         } catch (\RuntimeException $e) {
             WordpressPlatform::write('ERROR', 'capture_failed', ['theme_id' => $themeId, 'reason' => $e->getMessage()]);
             // nosemgrep: php.symfony.security.audit.symfony-non-literal-redirect.symfony-non-literal-redirect -- notice code, fixed admin URL
-            $this->redirect('error', $e->getMessage());
+            $this->redirect('error', $this->texts()->message($e->getMessage()));
         }
     }
 
@@ -78,11 +79,11 @@ final class SettingsPage
         } catch (InvalidSheet $e) {
             WordpressPlatform::write('WARN', 'generate_rejected', ['theme_id' => $themeId, 'reason' => $e->getMessage()]);
             // nosemgrep: php.symfony.security.audit.symfony-non-literal-redirect.symfony-non-literal-redirect -- notice code, fixed admin URL
-            $this->redirect('error', $e->getMessage());
+            $this->redirect('error', $this->texts()->message($e->getMessage()));
         } catch (\RuntimeException $e) {
             WordpressPlatform::write('ERROR', 'generate_failed', ['theme_id' => $themeId, 'reason' => $e->getMessage()]);
             // nosemgrep: php.symfony.security.audit.symfony-non-literal-redirect.symfony-non-literal-redirect -- notice code, fixed admin URL
-            $this->redirect('error', $e->getMessage());
+            $this->redirect('error', $this->texts()->message($e->getMessage()));
         }
     }
 
@@ -108,11 +109,11 @@ final class SettingsPage
         } catch (InvalidSheet $e) {
             WordpressPlatform::write('WARN', 'lightweight_rejected', ['theme_id' => $themeId, 'reason' => $e->getMessage()]);
             // nosemgrep: php.symfony.security.audit.symfony-non-literal-redirect.symfony-non-literal-redirect -- notice code, fixed admin URL
-            $this->redirect('error', $e->getMessage());
+            $this->redirect('error', $this->texts()->message($e->getMessage()));
         } catch (\RuntimeException $e) {
             WordpressPlatform::write('ERROR', 'lightweight_failed', ['theme_id' => $themeId, 'reason' => $e->getMessage()]);
             // nosemgrep: php.symfony.security.audit.symfony-non-literal-redirect.symfony-non-literal-redirect -- notice code, fixed admin URL
-            $this->redirect('error', $e->getMessage());
+            $this->redirect('error', $this->texts()->message($e->getMessage()));
         }
     }
 
@@ -204,7 +205,7 @@ final class SettingsPage
             printf(
                 /* translators: 1: scheme name (Dark or Light), 2: YOOtheme style name, 3: capture date */
                 '<p>' . esc_html__('%1$s scheme captured from style %2$s on %3$s.', 'yoolab-dark-mode-for-yootheme-pro') . '</p>',
-                '<strong>' . esc_html(ucfirst($state->alt()->value)) . '</strong>',
+                '<strong>' . esc_html(ucfirst($this->texts()->get($state->alt()->value))) . '</strong>',
                 '<code>' . esc_html($state->style) . '</code>',
                 esc_html(self::date($state->capturedAt)),
             );
@@ -303,10 +304,10 @@ final class SettingsPage
         try {
             $check = $this->platform->store()->contrast($state);
             WordpressPlatform::write('INFO', 'contrast_checked', ['theme_id' => $state->themeId, 'pairs' => $check['total']]);
-            echo ContrastView::html($check, $state->alt(), 'widefat striped'); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ContrastView escapes every value with htmlspecialchars
+            echo ContrastView::html($check, $state->alt(), 'widefat striped', $this->platform->locale()); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ContrastView escapes every value with htmlspecialchars
         } catch (InvalidSheet $e) {
             WordpressPlatform::write('WARN', 'contrast_rejected', ['theme_id' => $state->themeId, 'reason' => $e->getMessage()]);
-            $this->notice('error', $e->getMessage());
+            $this->notice('error', $this->texts()->message($e->getMessage()));
         }
     }
 
@@ -344,6 +345,12 @@ final class SettingsPage
         $time = strtotime($capturedAt);
 
         return $time === false ? $capturedAt : (string) wp_date(Typed::string(get_option('date_format')) . ' ' . Typed::string(get_option('time_format')), $time);
+    }
+
+    /** For the texts the core shares with Joomla; this page's own go through WordPress (languages/). */
+    private function texts(): Texts
+    {
+        return new Texts($this->platform->locale());
     }
 
     private function guard(string $action): void

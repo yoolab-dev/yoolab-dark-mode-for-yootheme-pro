@@ -1,0 +1,244 @@
+# Translation of Plugins - Yoolab Dark Mode for YOOtheme Pro - Stable (latest release) in Portuguese (Brazil)
+# This file is distributed under the same license as the Plugins - Yoolab Dark Mode for YOOtheme Pro - Stable (latest release) package.
+msgid ""
+msgstr ""
+"PO-Revision-Date: +0000\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n > 1;\n"
+"X-Generator: GlotPress/4.1.0\n"
+"Language: pt_BR\n"
+"Project-Id-Version: Plugins - Yoolab Dark Mode for YOOtheme Pro - Stable (latest release)\n"
+
+#: yoolab-dark-mode-for-yootheme-pro.php:61
+msgid "Yoolab Dark Mode could not start. Your site shows its main style only until the plugin works again; your schemes are kept. The PHP error log has the reason; installing the plugin again usually repairs it."
+msgstr "O Yoolab Dark Mode não pôde ser iniciado. Seu site mostra apenas o estilo principal até que o plugin volte a funcionar; seus esquemas foram mantidos. O motivo está no registro de erros do PHP; instalar o plugin novamente costuma resolver."
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:352
+msgid "You are not allowed to do this."
+msgstr "Você não tem permissão para fazer isso."
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:336
+msgid "Use the full sheet"
+msgstr "Usar a folha de estilos completa"
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:333
+msgid "Use lightweight mode"
+msgstr "Usar o modo leve"
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:333
+msgid "Rebuild lightweight sheet"
+msgstr "Recriar a folha de estilos leve"
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:331
+msgid "Available once your main style is active again."
+msgstr "Disponível quando seu estilo principal estiver ativo novamente."
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:324
+msgid "The lightweight sheet is missing on disk: the full sheet is served. Rebuild it."
+msgstr "A folha de estilos leve não está no disco: o site está usando a completa. Recrie a folha leve."
+
+#. translators: %s: file size in kilobytes
+#: modules/darkmode-wordpress/src/SettingsPage.php:322
+msgid "Lightweight sheet: %s KB before compression."
+msgstr "Folha de estilos leve: %s KB antes da compactação."
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:322
+msgid "On."
+msgstr "Ativado."
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:317
+msgid "Load only the colour changes (about 5–15 KB gzip) instead of the full alternate sheet (about 45 KB). Known limit: inverse sections (primary or secondary backgrounds) can differ slightly from the full sheet."
+msgstr "Carrega apenas as mudanças de cor (cerca de 5–15 KB com gzip) em vez da folha de estilos alternativa completa (cerca de 45 KB). Limitação conhecida: seções com cores invertidas (fundo primário ou secundário) podem ficar um pouco diferentes da folha completa."
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:316
+msgid "Lightweight mode"
+msgstr "Modo leve"
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:298
+msgid "Check contrast"
+msgstr "Verificar contraste"
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:293
+msgid "Lists the text colours that are harder to read in the alternate scheme than in your main style."
+msgstr "Lista as cores de texto que são mais difíceis de ler no esquema alternativo do que no seu estilo principal."
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:292
+msgid "Contrast check"
+msgstr "Verificação de contraste"
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:286
+msgid "Dismiss"
+msgstr "Dispensar"
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:282
+msgid "A generated scheme now keeps see-through text, such as meta and muted text, as readable as in your main style. Click \"Generate again\" to update yours; its colours will change a little."
+msgstr "Um esquema gerado agora mantém os textos semitransparentes, como metadados e textos suaves, tão legíveis quanto no seu estilo principal. Clique em \"Gerar novamente\" para atualizar o seu; as cores vão mudar um pouco."
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:268
+msgid "Remove alternate scheme"
+msgstr "Remover esquema alternativo"
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:261
+msgid "Capture current style"
+msgstr "Capturar estilo atual"
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:257
+msgid "dark (captured style becomes light mode)"
+msgstr "escuro (o estilo capturado vira o modo claro)"
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:257
+msgid "light (captured style becomes dark mode)"
+msgstr "claro (o estilo capturado vira o modo escuro)"
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:250
+msgid "Your main style is"
+msgstr "Seu estilo principal é"
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:245
+msgid "Switch the customizer back to your main style and save it."
+msgstr "Volte o personalizador para o seu estilo principal e salve."
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:244
+msgid "Come back here and click \"Capture current style\"."
+msgstr "Volte a esta página e clique em \"Capturar estilo atual\"."
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:243
+msgid "Open the customizer, pick or design the alternate style (for example a dark style), and save it."
+msgstr "Abra o personalizador, escolha ou crie o estilo alternativo (por exemplo, um estilo escuro) e salve."
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:242
+msgid "Or from this page:"
+msgstr "Ou a partir desta página:"
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:241
+msgid "Quickest way: in the customizer, pick the alternate style in Style, then open Settings > Dark Mode and click Capture. Nothing is saved as your site style."
+msgstr "Caminho mais rápido: no personalizador, escolha o estilo alternativo em Estilo, depois abra Configurações > Modo escuro e clique em Capturar. Nada é salvo como o estilo do seu site."
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:240
+msgid "Capture"
+msgstr "Captura"
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:237
+msgid "Generate automatically"
+msgstr "Gerar automaticamente"
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:237
+msgid "Generate again"
+msgstr "Gerar novamente"
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:233
+msgid "No second style? Generate the opposite scheme from your main style: every colour keeps its contrast, on the opposite background. You can replace it later by capturing a designed style."
+msgstr "Não tem um segundo estilo? Gere o esquema oposto a partir do seu estilo principal: cada cor mantém o contraste, sobre o fundo oposto. Você pode substituí-lo depois, capturando um estilo criado por você."
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:232
+msgid "Automatic"
+msgstr "Automático"
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:219
+msgid "Your main style was saved again after the capture. The site still works; re-capture if you changed fonts or spacing that the alternate scheme should share."
+msgstr "Seu estilo principal foi salvo novamente depois da captura. O site continua funcionando; capture de novo se você mudou fontes ou espaçamentos que o esquema alternativo também deve ter."
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:218
+msgid "Your main style was saved again after the lightweight sheet was built: click \"Rebuild lightweight sheet\". Re-capture if you also changed fonts or spacing that the alternate scheme should share."
+msgstr "Seu estilo principal foi salvo novamente depois da criação da folha de estilos leve: clique em \"Recriar a folha de estilos leve\". Capture de novo se você também mudou fontes ou espaçamentos que o esquema alternativo deve ter."
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:215
+msgid "Your main style was saved again after the scheme was generated: click \"Generate again\" so it follows the new colours."
+msgstr "Seu estilo principal foi salvo novamente depois da geração do esquema: clique em \"Gerar novamente\" para que ele acompanhe as novas cores."
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:213
+msgid "Your main style is still the captured one: switch the customizer back to your main style and save it. Until then both schemes look the same."
+msgstr "Seu estilo principal ainda é o estilo capturado: volte o personalizador para o seu estilo principal e salve. Até lá, os dois esquemas ficam iguais."
+
+#. translators: 1: scheme name (Dark or Light), 2: YOOtheme style name, 3:
+#. capture date
+#: modules/darkmode-wordpress/src/SettingsPage.php:206
+msgid "%1$s scheme captured from style %2$s on %3$s."
+msgstr "Esquema %1$s capturado do estilo %2$s em %3$s."
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:202
+msgid "No alternate scheme captured yet."
+msgstr "Nenhum esquema alternativo capturado ainda."
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:198
+msgid "Capture failed."
+msgstr "A captura falhou."
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:196
+msgid "Alternate scheme removed."
+msgstr "Esquema alternativo removido."
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:194
+msgid "Lightweight mode is off: the site loads the full alternate sheet."
+msgstr "O modo leve está desativado: o site carrega a folha de estilos alternativa completa."
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:192
+msgid "Lightweight mode is on: the site now loads only the colour changes."
+msgstr "O modo leve está ativado: o site agora carrega apenas as mudanças de cor."
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:190
+msgid "Alternate scheme generated from your main style. Check it on the site; you can replace it any time by capturing a designed style."
+msgstr "Esquema alternativo gerado a partir do seu estilo principal. Confira no site; você pode substituí-lo quando quiser, capturando um estilo criado por você."
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:188
+msgid "Alternate scheme captured. Now switch the customizer back to your main style and save it."
+msgstr "Esquema alternativo capturado. Agora volte o personalizador para o seu estilo principal e salve."
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:162
+msgid "This page could not be shown. The PHP error log has the reason; installing the plugin again usually repairs it."
+msgstr "Não foi possível mostrar esta página. O motivo está no registro de erros do PHP; instalar o plugin novamente costuma resolver."
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:99
+msgid "Capture an alternate scheme first."
+msgstr "Capture um esquema alternativo primeiro."
+
+#: modules/darkmode-wordpress/src/SettingsPage.php:34
+#: modules/darkmode-wordpress/src/SettingsPage.php:35
+#: modules/darkmode-wordpress/src/SettingsPage.php:161
+#: modules/darkmode-wordpress/src/SettingsPage.php:185
+msgid "Dark Mode"
+msgstr "Modo escuro"
+
+#: modules/darkmode-wordpress/src/Privacy.php:22
+msgid "When you choose the light or dark look of this site, your browser remembers it (local storage, entry \"darkmode\"). The choice stays on your device: it is not sent to us or to anyone else. Clearing the browser data for this site removes it."
+msgstr "Quando você escolhe o visual claro ou escuro deste site, seu navegador guarda a escolha (armazenamento local, entrada \"darkmode\"). Ela fica no seu dispositivo: não é enviada para nós nem para mais ninguém. Limpar os dados de navegação deste site apaga a escolha."
+
+#: modules/darkmode-wordpress/src/Privacy.php:21
+msgid "Suggested text:"
+msgstr "Texto sugerido:"
+
+#. translators: %s: folder name of the older copy of the plugin
+#: modules/darkmode-wordpress/src/OlderCopy.php:138
+msgid "Yoolab Dark Mode for YOOtheme Pro: an older copy of this plugin (folder \"%s\") is still active, so this copy waits. Keep this copy active, deactivate the older copy, then delete it: your schemes and settings are kept."
+msgstr "Yoolab Dark Mode for YOOtheme Pro: uma cópia mais antiga deste plugin (pasta \"%s\") ainda está ativa, por isso esta cópia está em espera. Mantenha esta cópia ativa, desative a mais antiga e depois exclua-a: seus esquemas e configurações serão mantidos."
+
+#: modules/darkmode-wordpress/src/MissingTheme.php:27
+msgid "Yoolab Dark Mode for YOOtheme Pro needs the YOOtheme Pro theme (5.0.60 or newer, sold separately by YOOtheme GmbH). It is not the active theme, so the plugin does nothing for now. Activate YOOtheme Pro to use dark mode."
+msgstr "O Yoolab Dark Mode for YOOtheme Pro precisa do tema YOOtheme Pro (5.0.60 ou mais recente, vendido separadamente pela YOOtheme GmbH). Ele não é o tema ativo, por isso o plugin não faz nada por enquanto. Ative o YOOtheme Pro para usar o modo escuro."
+
+#. Author URI of the plugin
+#: yoolab-dark-mode-for-yootheme-pro.php
+msgid "https://yoolab.dev"
+msgstr "https://yoolab.dev"
+
+#. Author of the plugin
+#: yoolab-dark-mode-for-yootheme-pro.php
+msgid "Yoolab"
+msgstr "Yoolab"
+
+#. Description of the plugin
+#: yoolab-dark-mode-for-yootheme-pro.php
+msgid "Flash-free light/dark scheme switching for YOOtheme Pro, using a second style designed in the YOOtheme customizer."
+msgstr "Alternância entre os esquemas claro e escuro sem piscar a tela no YOOtheme Pro, com um segundo estilo criado no personalizador do YOOtheme."
+
+#. Plugin URI of the plugin
+#: yoolab-dark-mode-for-yootheme-pro.php
+msgid "https://github.com/yoolab-dev/yoolab-dark-mode-for-yootheme-pro"
+msgstr "https://github.com/yoolab-dev/yoolab-dark-mode-for-yootheme-pro"
+
+#. Plugin Name of the plugin
+#: yoolab-dark-mode-for-yootheme-pro.php
+msgid "Yoolab Dark Mode for YOOtheme Pro"
+msgstr "Yoolab Dark Mode for YOOtheme Pro"

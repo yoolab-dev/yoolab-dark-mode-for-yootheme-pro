@@ -25,6 +25,11 @@ function errorMessage(error) {
     return error?.json?.message ?? error?.message ?? String(error);
 }
 
+/** "Light" and "Dark" are YOOtheme's words too: ours are the lower-case ones, so its fields keep their own. */
+function capital(text) {
+    return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /** Base64 of a UTF-8 string, in chunks (the sheets are a few hundred KB). */
 function base64(text) {
     const bytes = new TextEncoder().encode(text);
@@ -172,8 +177,8 @@ if (!registry || !http) {
                 )),
                 h('div', { class: 'uk-margin-small' }, [
                     h('div', { class: 'uk-text-small uk-margin-xsmall' }, this.$t('Your main (saved) style is')),
-                    this.radio(h, 'light', this.$t('Light')),
-                    this.radio(h, 'dark', this.$t('Dark')),
+                    this.radio(h, 'light', capital(this.$t('light'))),
+                    this.radio(h, 'dark', capital(this.$t('dark'))),
                 ]),
                 h(
                     'button',
