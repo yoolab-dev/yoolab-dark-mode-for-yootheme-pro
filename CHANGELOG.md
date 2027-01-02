@@ -8,15 +8,18 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
-- **Brazilian Portuguese in the administration.** On a site whose administrator uses Portuguese, the settings page
-  (WordPress), the plugin options (Joomla), *Settings → Dark Mode* in the customizer, the toggle's settings and the
-  plugin's messages are now in Portuguese; European Portuguese uses the same texts. Other languages stay in English. The
-  log stays in English, and so do the names YOOtheme Pro itself leaves in English, such as the element's name in the
-  library. On WordPress, a language pack from WordPress.org comes first.
+- **Brazilian Portuguese, Spanish and German in the administration.** On a site whose administrator uses one of them,
+  the settings page (WordPress), the plugin options and the installer's messages (Joomla), *Settings → Dark Mode* in the
+  customizer, the toggle's settings and the plugin's messages are now in that language. Other regions, such as European
+  Portuguese, Mexican Spanish, Austrian or formal German, get the same texts; only Joomla's own list of plugins and its
+  installer need the exact language. Other languages stay in English. The log stays in English, and so do the names
+  YOOtheme Pro itself leaves in English, such as the element's name in the library. On WordPress, a language pack from
+  WordPress.org comes first.
 
 ### Changed
 
-- **Plugin options (Joomla):** the hint names the button as it is written, **Capture current style**.
+- **Plugin options (Joomla):** the hint names the button as it is written, **Capture current style**. The column *Status* is
+  now *Alternate scheme*, and the button *Remove* is *Remove alternate scheme*, as on WordPress.
 
 ## [0.12.1] - 2026-12-31
 

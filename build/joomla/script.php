@@ -11,6 +11,7 @@ defined('_JEXEC') or exit;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Installer\InstallerAdapter;
 use Joomla\CMS\Installer\InstallerScriptInterface;
+use Joomla\CMS\Language\Text;
 
 return new class () implements InstallerScriptInterface {
     public function install(InstallerAdapter $adapter): bool
@@ -50,23 +51,26 @@ return new class () implements InstallerScriptInterface {
             return true;
         }
 
+        // Joomla's console looks for these texts beside the package's folder, not in it, and would show their keys.
+        Factory::getApplication()->getLanguage()->load('plg_system_darkmode.sys', __DIR__);
+
         $problems = [];
         if (PHP_VERSION_ID < 80400) {
-            $problems[] = 'PHP 8.4 or newer (this site runs ' . PHP_VERSION . ')';
+            $problems[] = Text::sprintf('PLG_SYSTEM_DARKMODE_INSTALL_PHP', '8.4', PHP_VERSION);
         }
         // 5.4 is the oldest Joomla branch still supported; services/provider.php needs 5.3+.
         // The patch floors are the releases that fixed the critical 2026 core advisories
         // (CVE-2026-123214, -127297, -129393 in 5.4.11 / 6.2.1; CVE-2026-133347 in 5.4.12 / 6.2.2).
         $minimum = version_compare(JVERSION, '6.0', '>=') ? '6.2.2' : '5.4.12';
         if (version_compare(JVERSION, $minimum, '<')) {
-            $problems[] = 'Joomla ' . $minimum . ' or newer (this site runs ' . JVERSION . ')';
+            $problems[] = Text::sprintf('PLG_SYSTEM_DARKMODE_INSTALL_JOOMLA', $minimum, JVERSION);
         }
         if ($problems === []) {
             return true;
         }
 
         Factory::getApplication()->enqueueMessage(
-            htmlspecialchars('Yoolab Dark Mode for YOOtheme Pro needs ' . implode(' and ', $problems) . '. Nothing was installed.', ENT_QUOTES, 'UTF-8'),
+            htmlspecialchars(Text::sprintf('PLG_SYSTEM_DARKMODE_INSTALL_NEEDS', isset($problems[1]) ? Text::sprintf('PLG_SYSTEM_DARKMODE_INSTALL_BOTH', ...$problems) : $problems[0]), ENT_QUOTES, 'UTF-8'),
             'error',
         );
 

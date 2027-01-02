@@ -36,6 +36,8 @@ async main => {
 
     // 1. Admin page: nothing computed until asked.
     await page.goto(adminPage);
+    // Right after other tabs of the session, Joomla sometimes refuses its own edit link (error 281) and shows the list of plugins.
+    for (let i = 0; i < 3 && !wp && /view=plugins/.test(page.url()); i++) await page.goto(adminPage);
     const run = wp ? page.locator('[data-darkmode-contrast-run]') : page.locator('tr[data-style="THEME_ID"] [data-darkmode-contrast-run]');
     check('admin: "Check contrast" offered, no report before it is asked', (await run.count()) === 1 && (await page.locator('[data-darkmode-contrast]').count()) === 0,
       `run ${await run.count()}, report ${await page.locator('[data-darkmode-contrast]').count()}`);

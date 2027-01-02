@@ -8,7 +8,7 @@ declare(strict_types=1);
  *
  * @return array{0: bool, 1: list<array{0: string, 1: string}>} what preflight() answered, and the messages it left
  */
-function joomlaInstaller(string $joomla, string $type = 'install'): array
+function joomlaInstaller(string $joomla, string $type = 'install', string $language = 'en-GB'): array
 {
     $code = <<<'PHP'
         namespace Joomla\CMS\Installer {
@@ -26,7 +26,29 @@ function joomlaInstaller(string $joomla, string $type = 'install'): array
                         {
                             Factory::$messages[] = [$type, $message];
                         }
+                        public function getLanguage(): object
+                        {
+                            return new class () {
+                                public function load(string $extension, string $base): bool
+                                {
+                                    global $argv;
+                                    Language\Text::$texts = parse_ini_file("{$base}/language/{$argv[4]}/{$extension}.ini", false, INI_SCANNER_RAW);
+                                    return true;
+                                }
+                            };
+                        }
                     };
+                }
+            }
+        }
+        namespace Joomla\CMS\Language {
+            /** Knows no text until the script loads the package's own, as in Joomla's console; answers the key until then. */
+            class Text
+            {
+                public static array $texts = [];
+                public static function sprintf(string $key, string ...$values): string
+                {
+                    return vsprintf(self::$texts[$key] ?? $key, $values);
                 }
             }
         }
@@ -38,7 +60,7 @@ function joomlaInstaller(string $joomla, string $type = 'install'): array
         }
         PHP;
     $script = dirname(__DIR__, 2) . '/build/joomla/script.php';
-    exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($code) . ' -- ' . escapeshellarg($joomla) . ' ' . escapeshellarg($type) . ' ' . escapeshellarg($script), $output);
+    exec(escapeshellarg(PHP_BINARY) . ' -r ' . escapeshellarg($code) . ' -- ' . escapeshellarg($joomla) . ' ' . escapeshellarg($type) . ' ' . escapeshellarg($script) . ' ' . escapeshellarg($language), $output);
 
     /** @var array{0: bool, 1: list<array{0: string, 1: string}>} */
     return json_decode(implode('', $output), true, flags: JSON_THROW_ON_ERROR);
@@ -57,6 +79,14 @@ it('refuses a site below the minimum of its own line, and says what it runs and 
     'one patch below, line 6' => ['6.2.1', '6.2.2'],
     ['5.3.4', '5.4.12'], ['6.2.2-rc1', '6.2.2'], ['6.1.4', '6.2.2'], ['6.0.0', '6.2.2'],
     'a line that Joomla dropped' => ['4.4.14', '5.4.12'],
+]);
+
+it('says it in the administrator\'s language', function (string $language, string $message) {
+    expect(joomlaInstaller('6.2.1', 'install', $language))->toBe([false, [['error', $message]]]);
+})->with([
+    ['pt-BR', 'O Yoolab Dark Mode for YOOtheme Pro precisa de Joomla 6.2.2 ou mais recente (este site usa 6.2.1). Nada foi instalado.'],
+    ['es-ES', 'Yoolab Dark Mode for YOOtheme Pro necesita Joomla 6.2.2 o posterior (este sitio usa 6.2.1). No se ha instalado nada.'],
+    ['de-DE', 'Yoolab Dark Mode for YOOtheme Pro benötigt Joomla 6.2.2 oder neuer (diese Website verwendet 6.2.1). Es wurde nichts installiert.'],
 ]);
 
 it('refuses an update like an installation, and never stands in the way of an uninstall', function () {

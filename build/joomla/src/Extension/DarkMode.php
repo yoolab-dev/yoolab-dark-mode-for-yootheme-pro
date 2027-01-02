@@ -9,6 +9,7 @@ defined('_JEXEC') or exit;
 use DarkMode\Guard;
 use DarkMode\Joomla\Admin;
 use DarkMode\Joomla\JoomlaPlatform;
+use DarkMode\Texts;
 use Joomla\CMS\Application\CMSApplication;
 use Joomla\CMS\Event\Plugin\AjaxEvent;
 use Joomla\CMS\Plugin\CMSPlugin;
@@ -47,14 +48,16 @@ final class DarkMode extends CMSPlugin implements SubscriberInterface
     {
         $app = $this->getApplication();
         $user = $app?->getIdentity();
+        $platform = new JoomlaPlatform();
+        $texts = new Texts($platform->locale());
 
         // Joomla declares only the interface here; the redirect below belongs to the application class every site runs.
         if (!$app instanceof CMSApplication || !$app->isClient('administrator') || !$user || !$user->authorise('core.admin')) {
-            throw new \RuntimeException('Not allowed.', 403);
+            throw new \RuntimeException($texts->get('Not allowed.'), 403);
         }
 
         if (!Session::checkToken('post')) {
-            throw new \RuntimeException('Invalid security token. Reload the page and try again.', 403);
+            throw new \RuntimeException($texts->get('Invalid security token. Reload the page and try again.'), 403);
         }
 
         $input = $app->getInput();
@@ -62,7 +65,7 @@ final class DarkMode extends CMSPlugin implements SubscriberInterface
         $bases = $input->post->get('darkmode_base', [], 'array');
         $id = preg_match('/:(\d+)$/', $action, $m) ? $m[1] : '';
 
-        [$type, $message] = (new Admin(new JoomlaPlatform()))->handle($action, is_array($bases) ? ($bases[$id] ?? null) : null);
+        [$type, $message] = (new Admin($platform))->handle($action, is_array($bases) ? ($bases[$id] ?? null) : null);
 
         // Joomla prints system messages as HTML; messages carry style titles and exception texts.
         $app->enqueueMessage(htmlspecialchars($message, ENT_QUOTES, 'UTF-8'), $type);
